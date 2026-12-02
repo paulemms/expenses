@@ -1,325 +1,197 @@
 \documentclass[11pt]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,amsthm,booktabs,array,longtable}
+\usepackage{amsmath,amssymb,booktabs}
 \usepackage[margin=1in]{geometry}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
 \setlength{\emergencystretch}{3em}
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
 \title{Minimum-Payment Expense Settlement}
 \author{}
-\date{November 2026}
+\date{December 2026}
 \begin{document}
 \maketitle
-\begin{abstract}
-Expenses Settler computes integer net balances from shared expenses and
-tries to minimize the number of payments that settle them. For $n$
-non-zero balances, the optimum is $n-c$, where $c$ is the maximum number
-of blocks in a zero-sum partition. Three exact methods compute this
-partition: uncached recursion (\texttt{exact0}), cached subset dynamic
-programming in $O(3^n)$ time (\texttt{exact1}), and cached prefix dynamic
-programming in $O(n2^n)$ time (\texttt{exact2}). An exponential subset
-heuristic and an $O(n\log n)$ heap method produce feasible settlements
-without guaranteeing the minimum. We prove these guarantees and describe
-the implementation, reconstruction, complexity, and relevant literature.
-Operation counts are not performance benchmarks.
-\end{abstract}
 
-\section{Input and net balances}\label{sec:balances}
-An expense is $(p,A,U)$: a payer $p$, a non-negative integer amount $A$,
-and a nonempty \emph{ordered list of distinct} participants
-$U=(u_1,\ldots,u_m)$. All amounts are dimensionless integers. The payer
-may be absent from $U$. CSV rows with the same \texttt{case\_id} form one
-instance; different cases are settled independently.
+\section{Problem and notation}
+An expense consists of a payer, a non-negative integer amount $A$, and
+an ordered list of $m\geq1$ distinct participants. The payer need not
+be a participant. All amounts are dimensionless integers. Write
+$A=qm+r$, where $0\leq r<m$. Credit the payer with $A$; debit the first
+$r$ participants with $q+1$ each and the others with $q$ each.
+The debits sum to $A$, so the net balances $b_i$ sum to zero.
+Positive balances receive payments; negative balances make them.
+For $A>0$, a sole participant cancels the expense only when they are the payer.
+A participating payer's net contribution is non-negative and can be zero.
 
-Write $A=qm+r$, $0\leq r<m$, using \texttt{divmod}. Participant $u_j$
-owes $a_j=q+\mathbf{1}_{j\leq r}$: earlier participants receive the
-additional unit in an uneven split. Credit $A$ to the payer and debit
-$a_j$ from each participant. A resulting balance $b_i>0$ means person
-$i$ should receive; $b_i<0$ means they should pay. Since $\sum_j a_j=A$,
-every expense preserves $\sum_i b_i=0$. Computation takes $O(L)$ time and
-$O(N)$ space, where $L$ counts expenses plus participant entries and $N$
-counts distinct names.
+Let $S=\{i:b_i\ne0\}$, $n=|S|$, and $s(M)=\sum_{i\in M}b_i$ for
+$M\subseteq S$, with $s(\varnothing)=0$. Fix the input order of people;
+$p(M)$ denotes the first person in nonempty $M$. A zero-sum group is a
+nonempty set $G\subseteq S$ with $s(G)=0$. A zero-sum partition covers
+$S$ with disjoint such groups; $c$ is its maximum possible group count.
+For empty $S$, set $c=0$.
 
-\path{parse_csv} calls \path{validate_expense}, which rejects negative
-or non-integer amounts (including booleans), invalid names, duplicate
-participants, and empty participant lists. Direct callers of
-\path{net_balances} and \path{settle_expenses} must supply valid expense
-dictionaries; neither runs the full validator. \path{net_balances} does
-explicitly reject an empty participant list.
-
-With one participant, the net change is zero when that person is the payer;
-otherwise it is $+A$ for the payer and $-A$ for the participant. A payer
-included in $U$ owes at most $\lceil A/m\rceil$, so their net contribution
-$A-a_j$ is non-negative, possibly zero. For example, if $A=1$, $m=2$,
-and the payer comes first, it is zero. Zero amounts and entirely zero
-net balances require no payments.
-
-\section{Settlement model and optimum}\label{sec:optimum}
-Let $S=\{i:b_i\ne0\}$ and $n=|S|$. Payments have positive integer amounts
-and distinct sender and recipient in $S$. Transfers between these people
-are unrestricted; original expense relationships impose no edge
-constraints. Zero-balance people are removed and are not intermediaries.
-Feasibility means, for each $i\in S$,
+A settlement is a list of positive integer transfers between distinct
+people in $S$, satisfying
 \[
  \operatorname{inflow}(i)-\operatorname{outflow}(i)=b_i.
 \]
-Applying a payment increases the sender's residual balance and decreases
-the recipient's by its amount. Repeated transfers count separately.
+Transfers are unrestricted by the original expenses; zero-balance people
+are excluded. Each transfer counts as one payment, including repetitions.
 
-\begin{lemma}\label{lem:upper}
-For $n>0$, a feasible settlement exists with at most $n-1$ payments.
-For $n=0$, the optimum is zero.
-\end{lemma}
-\begin{proof}
-Choose a debtor of outstanding magnitude $d>0$ and a creditor with credit
-$a>0$, and transfer $\min(d,a)$. This clears at least one balance,
-preserves zero total, and never changes a balance's sign. The final
-transfer clears two balances, giving at most $n-1$ transfers. The empty
-instance needs none.
-\end{proof}
-This is an existence bound. It does not bound every feasible payment
-list: splitting a transfer into several can increase its length.
+\section{Why the minimum is \texorpdfstring{$n-c$}{n-c}}\label{sec:optimum}
+Any zero-sum group of $k$ people can be settled in at most $k-1$ payments:
+transfer the smaller of a debtor's outstanding debt and a creditor's
+outstanding credit, then repeat. Every payment clears at least one
+balance, and the last clears two. Settling a maximum partition therefore
+uses at most $\sum_G(|G|-1)=n-c$ payments.
 
-A zero-sum partition of $S$ has nonempty blocks $G$ with
-$\sum_{i\in G}b_i=0$. Let $c$ be the maximum number of blocks, with
-$c=0$ for the empty instance.
-\begin{theorem}\label{thm:optimum}
-The minimum payment count is $\operatorname{OPT}=n-c$.
-\end{theorem}
-\begin{proof}
-Form the undirected payment multigraph of any feasible settlement on $S$.
-Each of its $q$ connected components sums to zero: summing balance
-equations cancels internal transfers, and no transfer crosses components.
-Thus $q\leq c$. A connected $k$-vertex component needs at least $k-1$
-edges, giving at least $n-q\geq n-c$ payments.
-Conversely, settle each block of a maximum zero-sum partition using
-Lemma~\ref{lem:upper}. This needs at most
-$\sum_G(|G|-1)=n-c$ payments, proving equality.
-\end{proof}
-\begin{lemma}\label{lem:indecomposable}
-A block of a maximum zero-sum partition has no proper nonempty zero-sum
-subset. The construction above settles such a $k$-person block in exactly
-$k-1$ payments.
-\end{lemma}
-\begin{proof}
-A proper zero-sum subset and its complement would split the block and
-increase the partition count. Therefore any feasible payment graph for
-the block is connected and needs at least $k-1$ edges; the construction
-uses at most that many.
-\end{proof}
-For arbitrary zero-sum blocks only the upper bound is guaranteed.
-For example, a four-person group with balances $(5,5,-5,-5)$ can be
-settled by two payments of 5, fewer than $k-1=3$.
-A maximum collection of disjoint nonempty zero-sum subsets covers $S$:
-a nonempty leftover would sum to zero and could be added. There is no need
-to take $\min(n-c,n-1)$, since $c\geq1$ when $n>0$.
+For the lower bound, form the undirected payment multigraph of any
+feasible settlement. Each connected component sums to zero because
+internal transfers cancel when its balance equations are added.
+Its $h$ components form a zero-sum partition, so $h\leq c$.
+A connected component on $k$ vertices needs at least $k-1$ edges;
+hence every settlement needs at least $n-h\geq n-c$ payments. Thus
+\begin{equation}\label{eq:optimum}
+ \operatorname{OPT}=n-c.
+\end{equation}
+A maximum partition has no block with a proper nonempty zero-sum subset,
+or that block could be split to increase $c$. Such blocks require exactly
+$k-1$ payments. Arbitrary zero-sum groups may require fewer.
+The empty instance needs no payments; every nonempty instance has a
+settlement with at most $n-1$ payments.
 
-\section{Generating payments inside a group}\label{sec:group}
-Exact and subset-heuristic paths call \path{_settle} for each group.
-The implementation rebuilds debtor and creditor dictionaries each
-iteration, then chooses
+\section{Algorithms}
+Subsets are represented by bitmasks in the fixed input order. Removing
+people produces a smaller integer mask, allowing bottom-up evaluation
+of the dynamic programs below.
+
+\subsection{\texttt{exact0}: recursion without caching}\label{sec:exact0}
+For zero-sum $M\subseteq S$, let $C(M)$ be the largest number of groups
+in a zero-sum partition of $M$. Its Bellman equation is
+\begin{equation}\label{eq:exact0-bellman}
+\begin{aligned}
+ C(\varnothing)&=0,\\
+ C(M)&=\max_{\substack{T\subseteq M,\ p(M)\in T\\s(T)=0}}
+       \bigl(1+C(M\setminus T)\bigr),\qquad M\ne\varnothing.
+\end{aligned}
+\end{equation}
+The chosen group contributes one; the recursive call partitions everyone
+outside it. Every partition has exactly one group containing $p(M)$,
+so trying all such groups is exhaustive. Each call removes a nonempty
+group, ensuring termination. The result is $c=C(S)$.
+
+The implementation starts with $M=S$ and an empty current partition.
+For each eligible $T$, it appends $T$, recursively searches $M\setminus T$,
+and removes $T$ on return (backtracking). At $M=\varnothing$, it saves
+the current partition if it improves the best complete one found.
+Calls update this shared best partition rather than return $C(M)$.
+Nothing is cached: repeated states are searched again.
+
+For balances $(b_A,b_B,b_C,b_D)=(5,-5,3,-3)$, choosing $\{A,B\}$
+leads to a call on $\{C,D\}$, then the empty set: two groups.
+Choosing all four as one group gives only one. The best partition needs
+$4-2=2$ payments: $B$ pays $A$ 5 and $D$ pays $C$ 3.
+
+\subsection{\texttt{exact1}: cached subset results}\label{sec:exact1}
+For every subset $M$, let $D(M)$ be the maximum number of disjoint
+zero-sum groups contained in $M$, allowing people to remain unused.
+Precompute the nonempty zero-sum subsets. The base case and recurrence
+for nonempty $M$ are
+\begin{equation}\label{eq:exact1}
+\begin{aligned}
+ D(\varnothing)&=0,\\
+ D(M)&=\max\left\{D(M\setminus\{p(M)\}),\quad
+   \max_{\substack{T\subseteq M,\ p(M)\in T\\s(T)=0}}
+   \bigl(1+D(M\setminus T)\bigr)\right\}.
+\end{aligned}
+\end{equation}
+Ignore the inner maximum if there is no eligible group.
+An optimal collection either leaves $p(M)$ unused or places it in one
+of the candidate groups; these are precisely the two alternatives.
+Increasing mask order stores each answer once and reuses it for larger
+subsets, giving $D(S)=c$.
+
+Record the chosen group as a parent pointer. On a nonempty zero-sum
+state, skipping $p(M)$ cannot be optimal: the unused people, including
+$p(M)$, would themselves form an additional zero-sum group.
+Consequently a group parent is selected, and removing it preserves zero
+total. Following parents from $S$ therefore recovers a complete maximum
+partition. This reconstruction guarantee applies to zero-sum inputs.
+
+\subsection{\texttt{exact2}: cached prefix counts}\label{sec:exact2}
+Let $F(M)$ be the maximum number of nonempty zero-sum prefixes in any
+ordering of $M$. Initialize the empty state and, for nonempty $M$,
+compute subset sums and prefix counts by
+\begin{equation}\label{eq:exact2}
+\begin{aligned}
+ s(\varnothing)&=F(\varnothing)=0,\\
+ s(M)&=s(M\setminus\{p(M)\})+b_{p(M)},\\
+ F(M)&=\max_{i\in M}F(M\setminus\{i\})+\mathbf{1}_{s(M)=0}.
+\end{aligned}
+\end{equation}
+Choosing the last person leaves an optimal predecessor ordering; the
+whole of $M$ contributes one new prefix exactly when its sum is zero.
+Ordering zero-sum groups consecutively gives a boundary at each group
+end. Conversely, consecutive zero-sum boundaries delimit zero-sum
+groups. Since $s(S)=0$, this proves $F(S)=c$.
+
+Evaluate masks bottom-up and store the maximizing last person. Following
+these parents removes people in reverse order; emit the accumulated
+group whenever the remaining set sums to zero. This recovers a maximum
+partition. An equivalent method is described in the official AtCoder
+editorial~\cite{atcoder2025}.
+
+\subsection{\texttt{heuristic}: smallest groups first}\label{sec:heuristic}
+Enumerate all zero-sum subsets in increasing size, starting at two, then
+select each subset disjoint from earlier choices. Equal-size choices
+follow enumeration order. The explicit stable sort is redundant.
+The packing is maximal and covers $S$: a nonempty leftover would be a
+zero-sum subset that could have been added. It need not maximize groups.
+With $\hat c$ selected groups and $t$ generated payments,
 \[
- i=\arg\max_{b_i<0}b_i,\qquad j=\arg\max_{b_j>0}b_j.
+ \operatorname{OPT}\leq t\leq n-\hat c,
+ \qquad t-\operatorname{OPT}\leq c-\hat c.
 \]
-This is the \emph{smallest outstanding debt} (closest to zero) and the
-largest credit. The heap method in Section~\ref{sec:greedy}
-does choose the largest debt. Both support Lemma~\ref{lem:upper}.
-Ties in \path{_settle} follow dictionary insertion order, inherited from
-the supplied group iterable. Since groups can be sets, this does not
-promise a fixed name order across runs.
+For balances $(b_A,\ldots,b_I)=(4,1,-9,-12,5,-6,2,-6,21)$,
+the partition $\{A,G,F\}$, $\{B,E,H\}$, $\{C,D,I\}$ needs six payments
+and is optimal because no zero-sum pairs exist.
+With input order $A,C,E,B,F,G,H,I,D$, the heuristic first chooses
+$\{A,C,E\}$; the remainder cannot split further, giving seven payments.
+This is the fixture in \path{tests/test_nonexact.py}.
 
-Transfer $a=\min(-b_i,b_j)>0$, update $b_i\leftarrow b_i+a$ and
-$b_j\leftarrow b_j-a$, and remove zero balances. Zero total ensures both
-sides disappear together. Repeated scans take $O(k^2)$ time and $O(k)$
-space for a $k$-person group. Across disjoint groups, time is
-$O(\sum_G|G|^2)\subseteq O(n^2)$ and payment output uses $O(n)$ space.
-Maximum partitions produce exactly $n-c$ payments by
-Lemma~\ref{lem:indecomposable}; arbitrary partitions give an upper bound.
+\subsection{\texttt{greedy}: largest debt to largest credit}\label{sec:greedy}
+Use min-heaps with keys $b_i$ for debtors and $-b_i$ for creditors.
+Both keys are negative magnitudes, so the roots select the largest debt
+and credit. For root keys $k_D,k_C$, transfer
+$a=\min(-k_D,-k_C)$ and reinsert any nonzero remainder with key $k+a$.
+Each iteration makes two pops and at most one push, clears at least one
+balance, and decreases total outstanding debt by $a$. Zero total ensures
+both heaps empty together, after at most $n-1$ payments.
 
-\section{Uncached recursion: \texttt{exact0}}\label{sec:exact0}
-Represent subsets by $n$-bit masks. For a nonempty remaining mask $M$,
-fix its lowest set bit $p$. Enumerate every $T\subseteq M$ containing
-$p$; if $T$ sums to zero, recursively partition $M\setminus T$.
-At the empty mask, compare the current partition with the best found.
-Every partition has exactly one block containing $p$. Induction on
-$|M|$ proves that every zero-sum partition is explored, so maximizing
-the block count is exact. Neither subset sums nor subproblem results
-are cached; remaining masks can be searched repeatedly.
-
-Worst-case time is $2^{\Theta(n\log n)}$. The number of set partitions,
-times exponential candidate enumeration and polynomial work per search
-node, gives the upper order in the exponent. For a lower bound, $m$
-balances $+1$ and $m$ balances $-1$ give $m!$ pair partitions, all
-visited, for $n=2m$. Candidate sums scan $n$ positions. Recursion masks,
-the current partition, and the best partition use $O(n)$ auxiliary words.
-Stored output groups together contain $n$ people.
-
-\section{Cached subset DP: \texttt{exact1}}\label{sec:exact1}
-Precompute the set $Z$ of all \emph{nonempty} zero-sum masks. Let $D[M]$
-be the maximum number of disjoint nonempty zero-sum subsets contained
-in $M$; intermediate states may leave people unused. Set
-$D[\varnothing]=0$. For nonempty $M$ with lowest bit $p$,
+This method can be suboptimal: $(8,7,6,-9,-8,-4)$ produces five payments,
+although the groups $\{8,-8\}$ and $\{7,6,-9,-4\}$ need only four.
+Every active person must touch a payment, so for nonempty input
 \[
- D[M]=\max\left\{D[M\setminus\{p\}],\quad
- \max_{\substack{T\subseteq M,\ p\in T\\T\in Z}}
-       (1+D[M\setminus T])\right\}.
+ \operatorname{OPT}\geq\lceil n/2\rceil,
+ \qquad \frac{t}{\operatorname{OPT}}
+ \leq\frac{n-1}{\lceil n/2\rceil}<2,
+ \qquad t-\operatorname{OPT}\leq c-1.
 \]
-Ignore the inner maximum if there is no eligible $T$.
-\begin{theorem}\label{thm:exact1}
-This recurrence computes the stated maximum, and $D[S]=c$.
-\end{theorem}
-\begin{proof}
-Induct on $|M|$. In an optimal collection, either $p$ is unused or it
-belongs to exactly one group $T$. The induction hypothesis bounds these
-cases by the respective alternatives. Conversely, each alternative
-combines valid disjoint groups and is attainable. On the full zero-sum
-set a maximum collection covers everyone, so its size is $c$.
-\end{proof}
-Increasing integer mask order ensures predecessor values are already
-cached. Reusing answers does not mean each partition is generated once.
 
-\subsection{Reconstruction}
-A zero parent denotes the skip alternative; a nonzero parent records a
-group after a strict improvement over the skip value. On a nonempty
-\emph{zero-sum} mask $M$, skipping $p$ cannot be optimal: an optimal
-collection within $M\setminus\{p\}$ leaves a nonempty zero-sum set in
-$M$ containing $p$, which can be added as another group. Hence
-$D[M]>D[M\setminus\{p\}]$ and the parent is nonzero. Removing the parent
-group leaves a zero-sum remainder. Starting at $S$, reconstruction
-therefore exhausts the mask and returns $c$ blocks.
+\newpage
+\section{Payment generation, cost, and dispatch}\label{sec:comparison}
+The partition methods settle each group using \path{_settle}, which
+matches the smallest outstanding debt to the largest credit.
+It transfers $a=\min(-b_i,b_j)>0$, adds $a$ to the debtor's residual
+balance, and subtracts it from the creditor's. Repeated scans cost
+$O(k^2)$ per $k$-person group, or $O(n^2)$ overall. Heap greedy instead
+matches the largest debt and credit across everyone. Scan ties follow
+group iteration order; heap ties follow person names.
 
-This is a zero-sum reconstruction guarantee. For arbitrary balances such
-as $(2,1,-1)$, a non-zero-total mask can have a zero parent despite a
-positive DP value. The implementation stops there rather than following
-skips; it is not a general reconstruction routine for those inputs.
-The public caller's remaining-people branch is defensive and is not
-needed after correct exact reconstruction on valid inputs.
-
-\subsection{Complexity}
-Constructing $Z$ scans $n$ positions for each mask: $O(n2^n)$ time and
-$O(2^n)$ storage. A $k$-person mask tests $2^{k-1}$ candidate groups,
-giving exactly
-\[
- \sum_{k=1}^n\binom nk2^{k-1}=\frac{3^n-1}{2}
-\]
-tests overall. DP takes $O(3^n)$ time and $O(2^n)$ space. Converting
-$c$ group masks to people scans $n$ positions per group, taking $O(nc)$
-time and $O(n)$ group storage. Including group settlement, total bounds
-remain $O(3^n)$ time and $O(2^n)$ space.
-
-\section{Cached prefix DP: \texttt{exact2}}\label{sec:exact2}
-Order the people and count the nonempty prefixes whose balances sum to
-zero. Ordering the blocks of a maximum partition consecutively gives
-at least $c$ such prefixes. Conversely, consecutive zero-sum prefix
-boundaries delimit zero-sum blocks; the full set is the final boundary.
-Thus the maximum prefix count is exactly $c$. A public exposition of this
-$O(n2^n)$ method is the official AtCoder editorial~\cite{atcoder2025};
-this does not establish priority or a best-known complexity bound.
-
-Let $s[M]=\sum_{i\in M}b_i$ and $F[M]$ be the maximum number of nonempty
-zero-sum prefixes in an ordering of $M$. Set $s[\varnothing]=0$ and
-$F[\varnothing]=0$. With $p$ the lowest bit of $M$, compute
-\[
- s[M]=s[M\setminus\{p\}]+b_p,\qquad
- F[M]=\max_{i\in M}F[M\setminus\{i\}]+\mathbf{1}_{s[M]=0}.
-\]
-Choosing the last person $i$ leaves an optimal predecessor ordering;
-the only new prefix is the whole of $M$, contributing the indicator.
-Induction proves this recurrence for every mask, including masks with
-nonzero total. The preceding equivalence gives $F[S]=c$, and
-Theorem~\ref{thm:optimum} gives the minimum payment count.
-
-Store the maximizing last-person bit. Following parents removes people
-in reverse ordering. The code accumulates removed people into a group
-and emits it when the remaining mask sums to zero. Differences between
-consecutive zero-total masks are zero, so each emitted group is zero-sum.
-All people are recovered and the group count equals $F[S]$.
-
-Subset sums need $O(2^n)$ transitions. Prefix DP uses exactly
-\[
- \sum_{k=1}^n k\binom nk=n2^{n-1}
-\]
-one-person predecessor transitions. Sums, values, and parents use
-$O(2^n)$ space; reconstruction and group storage use $O(n)$.
-Including group settlement, time is $O(n2^n)$ and space is $O(2^n)$.
-Both are exponential despite the improvement over \texttt{exact1}.
-
-\section{Smallest-subset-first heuristic}\label{sec:heuristic}
-The heuristic enumerates combinations in increasing size, starting at
-two because active balances are nonzero. It stores all zero-sum subsets,
-sorts by cardinality, and selects each subset disjoint from earlier
-choices. The stable sort is redundant with enumeration order; equal-size
-choices follow the people order.
-
-This produces a maximal, not necessarily maximum, packing. It covers
-$S$: a nonempty leftover would sum to zero and would have been an
-eligible disjoint candidate when visited. For $\hat c$ selected groups,
-the resulting payment count satisfies
-\[
- \operatorname{OPT}\leq T\leq n-\hat c,\qquad
- 0\leq T-\operatorname{OPT}\leq c-\hat c.
-\]
-Equality $T=n-\hat c$ is not asserted for arbitrary decomposable groups.
-As with the exact paths, the public caller's remaining-people branch is
-therefore defensive: valid input leaves no remainder after this maximal
-packing either.
-
-A checkable example has balances
-\[
- (b_A,b_B,b_C,b_D,b_E,b_F,b_G,b_H,b_I)
-       =(4,1,-9,-12,5,-6,2,-6,21).
-\]
-The groups $\{A,G,F\}$, $\{B,E,H\}$, $\{C,D,I\}$ give six payments.
-No opposite pairs exist, so three groups is optimal on nine people.
-With the order $A,C,E,B,F,G,H,I,D$ used in
-\path{tests/test_nonexact.py}, the heuristic first chooses $\{A,C,E\}$.
-The six remaining people have no zero-sum pair or triple, hence no
-proper zero-sum subset; their single block gives seven payments total.
-
-Enumeration and summation cost $O(n2^n)$. For $Z$ stored subsets,
-sorting costs at most $O(Z\log Z)\subseteq O(n2^n)$; overlap checks
-cost at most $O(nZ)$. Stored members use $O(n2^n)$ space. Total time,
-including group settlement, is $O(n2^n)$. This is an exponential method,
-not a scalable substitute for exact search.
-
-\section{Largest-debt heap settlement: \texttt{greedy}}\label{sec:greedy}
-The min-heaps contain
-\[
- H_D=\{(b_i,i):b_i<0\},\qquad H_C=\{(-b_i,i):b_i>0\}.
-\]
-Both keys are negative magnitudes, so the roots identify the largest
-debt and credit. Equal heap keys are resolved lexicographically by person
-name, unlike the insertion-order ties in Section~\ref{sec:group}.
-Pop roots with keys $k_D,k_C<0$, transfer
-$a=\min(-k_D,-k_C)>0$, and reinsert each nonzero remainder with key
-$k_D+a$ or $k_C+a$. Each iteration makes two pops and at most one push,
-since at least one balance clears.
-
-Outstanding debt $\sum_{b_i<0}(-b_i)$ decreases by $a$. The signed sum
-stays zero; it does not decrease. Equal total debt and credit ensure
-termination with \emph{both} heaps empty. At most $n-1$ iterations give
-$O(n\log n)$ time and $O(n)$ space including output.
-
-For balances $(8,7,6,-9,-8,-4)$, the partition $\{8,-8\}$,
-$\{7,6,-9,-4\}$ gives four payments, but this rule uses five, as tested
-in \path{tests/test_nonexact.py}. Every active person must touch a payment,
-so $\operatorname{OPT}\geq\lceil n/2\rceil$. For nonempty input,
-\[
- \frac{T}{\operatorname{OPT}}\leq
- \frac{n-1}{\lceil n/2\rceil}<2.
-\]
-This bound does not make greedy exact or establish an unbounded additive
-gap example.
-The corresponding additive upper bound is
-$T-\operatorname{OPT}\leq(n-1)-(n-c)=c-1$.
-
-\section{Comparison and dispatch}\label{sec:comparison}
 \begin{center}
 \begin{tabular}{@{}llll@{}}
-\toprule Method & Worst-case time & Space & Minimum guaranteed \\
+\toprule
+Method & Worst-case time & Space & Minimum guaranteed \\
 \midrule
 \texttt{exact0} & $2^{\Theta(n\log n)}$ & $O(n)$ & Yes \\
 \texttt{exact1} & $O(3^n)$ & $O(2^n)$ & Yes \\
@@ -329,91 +201,51 @@ $T-\operatorname{OPT}\leq(n-1)-(n-c)=c-1$.
 \bottomrule
 \end{tabular}
 \end{center}
-Add the balance-computation cost from Section~\ref{sec:balances}.
-Bounds use a word-operation model: masks, indices, balances, arithmetic,
-and hashed lookups have constant cost; space counts words. Python uses
-arbitrary-precision integers, so actual costs also depend on mask and
-amount bit lengths. These are not bit-complexity bounds for unbounded
-integers.
+For \texttt{exact0}, partial set partitions bound the search by
+$2^{O(n\log n)}$; $m!$ pairings of $m$ balances $+1$ with $m$ balances
+$-1$ give the matching lower order in the exponent.
+The DP transition counts are $(3^n-1)/2$ for \texttt{exact1} and
+$n2^{n-1}$ for \texttt{exact2}. The heuristic stores explicit subsets;
+for $Z$ stored groups, sorting costs at most $O(Z\log Z)$.
+These bounds include group settlement and count constant-cost word
+operations; Python integer costs also depend on bit lengths.
+Balance computation adds $O(L)$ time and $O(N)$ space, where $L$ counts
+expenses plus participant entries and $N$ counts distinct people.
 
-\texttt{auto} chooses \texttt{exact2} for $n\leq\texttt{threshold}$,
-default 18; above it, a \texttt{UserWarning} accompanies fallback to
-\texttt{greedy}. Explicit methods ignore the threshold and have no
-enforced size cap. Empty expenses or all-zero balances return no payments.
-Accepted method names are \texttt{auto}, \texttt{exact0}, \texttt{exact1},
-\texttt{exact2}, \texttt{heuristic}, and \texttt{greedy}. An unrecognized
-method raises \texttt{ValueError}, even for empty expenses, because the
-method check precedes the empty-input return. Explicit \texttt{heuristic}
-does not trigger the automatic fallback warning.
-The threshold is configurable, not a theorem about practical running time.
-Operation counts cannot justify hardware-specific timings or a universal
-safe size.
+\path{settle_expenses} computes balances, removes zeros, and dispatches
+by method. The default \texttt{auto} uses \texttt{exact2} through 18 active
+people; above the configurable threshold it warns and uses \texttt{greedy}.
+Explicit methods bypass the threshold; their resource costs still apply.
+The threshold is a default, not a measured runtime guarantee.
+Unknown methods raise \texttt{ValueError}, including on empty inputs.
 
-All methods settle valid inputs with positive integer amounts. Only the
-exact methods, and \texttt{auto} when selecting \texttt{exact2}, guarantee
-the minimum. Payment records use \texttt{sender}, \texttt{recipient}, and
-\texttt{amount}; no particular order of equally valid payments is promised.
+\path{parse_csv} validates expenses and groups rows by \texttt{case\_id};
+cases are independent. Direct Python callers must supply valid expenses.
+Payments have keys \texttt{sender}, \texttt{recipient}, and \texttt{amount}.
+The remaining-people branch is defensive: the exact and maximal heuristic
+partitions cover everyone. Tests compare exact methods on small exhaustive
+and randomized cases, verify final balances, and include the nonexact
+counterexamples above.
 
-\section{Source correspondence and validation}\label{sec:source}
-All functions below are in \path{settle_expenses.py}. The references are
-to explanatory sections rather than unstable source line numbers.
-\begin{longtable}{@{}p{0.66\textwidth}p{0.27\textwidth}@{}}
-\toprule Function & Description \\ \midrule\endhead
-\path{net_balances} & Section~\ref{sec:balances} \\
-\path{validate_expense}, \path{parse_csv} & Section~\ref{sec:balances} \\
-\path{_settle} & Section~\ref{sec:group} \\
-\path{_find_max_zero_sum_subsets_exact0} & Section~\ref{sec:exact0} \\
-\path{_find_max_zero_sum_subsets_exact1} & Section~\ref{sec:exact1} \\
-\path{_find_max_zero_sum_subsets_exact2} & Section~\ref{sec:exact2} \\
-\path{_find_max_zero_sum_subsets_heuristic} & Section~\ref{sec:heuristic} \\
-\path{_greedy_settle_balances} & Section~\ref{sec:greedy} \\
-\path{settle_expenses} & Section~\ref{sec:comparison} \\
-\bottomrule
-\end{longtable}
-Tests exercise empty and zero instances, excluded payers, uneven splits,
-validity, and known minimum counts. \path{tests/test_exact0.py} compares
-uncached exhaustive search with \texttt{exact1} on small cases.
-\path{tests/test_exact2.py} compares the cached exact methods on exhaustive
-small balance instances and randomized expenses.
-\path{tests/test_nonexact.py} contains the counterexamples above, greedy
-validity checks, and routing checks. Tests complement proofs; they do not
-exhaust all inputs or constitute runtime benchmarks.
+\section{Research context}
+The debts' clearing literature~\cite{patcas2011} and Maximum Zero-Sum
+Partition problem~\cite{fertin2024} study this objective; Yao's
+thesis~\cite{yao2017} studies zero-sum packing and approximation.
+Equal balances remain distinct occurrences, one per person.
+The decision problem of at most $K$ payments is equivalent to at least
+$n-K$ groups and is NP-complete; optimization is NP-hard. This does not
+prove polynomial exact algorithms impossible or make $3^n$ necessary.
+Group-count approximation ratios do not transfer unchanged to payment
+counts; the additive bound above gives the appropriate translation.
 
-\section{Research context and related work}\label{sec:literature}
-This is a selective account, not an exhaustive survey or a novelty claim.
-P\u{a}tca\c{s}~\cite{patcas2011} studies the same transaction-count
-objective, including dynamic input and exact approaches. Yao's senior
-thesis~\cite{yao2017} studies zero-sum set packing, complexity, and
-approximation; it is not a journal article.
+Evolutionary search~\cite{patcas2019} offers stochastic alternatives,
+whose evaluation should compare repeated runs and computational budgets
+against exact small-instance results. Dynamic interbank
+clearing~\cite{chen2025} and the Cycles Protocol preprint~\cite{buchman2025}
+address timing costs and liquidity or privacy, respectively; their
+results do not directly minimize this static payment-count objective.
 
-Fertin and coauthors' 2024 Maximum Zero-Sum Partition (MZSP)
-paper~\cite{fertin2024}, following a 2022 preliminary version, directly
-matches this partition objective. Multiset elements represent individual
-occurrences: people with equal balances remain distinct. A payment budget
-$K$ corresponds to at least $n-K$ blocks by Theorem~\ref{thm:optimum}.
-The associated decision problem is NP-complete and optimization is
-NP-hard. This does not prove a polynomial exact algorithm impossible,
-or $3^n$ time necessary; \texttt{exact2} improves on that bound.
-Approximation ratios for maximizing blocks do not transfer unchanged to
-minimizing payments; the valid translation here is
-$T-\operatorname{OPT}\leq c-\hat c$.
-
-P\u{a}tca\c{s} and Bartha~\cite{patcas2019} use evolutionary methods for
-the same debt-clearing objective. These are useful stochastic comparison
-candidates, but empirical results do not imply exactness. Evaluation
-should report repeated runs, computational budgets, and payment counts
-against exact small-instance results.
-
-Recent related works concern different objectives. Chen, Baron, and
-Chen~\cite{chen2025} study dynamic interbank clearing with timing and
-delay costs; the article appeared online in June 2024 and in the April
-2025 issue. Buchman and coauthors' \emph{Cycles Protocol}~\cite{buchman2025}
-is a July 2025 arXiv preprint, with a November 2024 manuscript version
-date, concerning peer-to-peer clearing, liquidity, and privacy. Neither
-establishes a better payment-count guarantee for this unrestricted static
-model. Liquidity, delay costs, and transaction counts require distinct
-assumptions and arguments.
-
+\newpage
 \begin{thebibliography}{9}
 \small
 \bibitem{buchman2025}
