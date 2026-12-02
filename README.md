@@ -40,7 +40,7 @@ Case 3:
 All cases settled successfully.
 ```
 
-The methods avaiable are shown below.
+The methods availexaable are shown below.
 
 | Method | Description | Time | Space | Guaranteed minimal? |
 |--------|-------------|------|-------|---------------------|

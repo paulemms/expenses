@@ -250,12 +250,37 @@ prove polynomial exact algorithms impossible or make $3^n$ necessary.
 Group-count approximation ratios do not transfer unchanged to payment
 counts; the additive bound above gives the appropriate translation.
 
-Evolutionary search~\cite{patcas2019} offers stochastic alternatives,
-whose evaluation should compare repeated runs and computational budgets
-against exact small-instance results. Dynamic interbank
+Dynamic interbank
 clearing~\cite{chen2025} and the Cycles Protocol preprint~\cite{buchman2025}
 address timing costs and liquidity or privacy, respectively; their
 results do not directly minimize this static payment-count objective.
+
+\section{Further work}
+\textbf{Guaranteed approximation.}
+Treat each debtor as a source and each creditor as a sink. Charging one
+unit per debtor--creditor pair used, irrespective of the amount sent,
+makes the total charge equal to the payment count. For this transportation
+problem, Chen, Li, and Liang~\cite{chenli2025} give a polynomial-time
+algorithm using at most $(6/5+\varepsilon)$ times the minimum number of
+payments for any fixed $\varepsilon>0$. Implementing it would improve
+on the factor-two guarantee of \texttt{greedy} for $\varepsilon<4/5$.
+
+\textbf{Exact integer programming.}
+Let $x_{ij}$ be the nonnegative integer amount debtor $i$ pays creditor
+$j$, and let $y_{ij}$ be binary. Minimize $\sum_{i,j}y_{ij}$ subject to
+\[
+  \sum_j x_{ij}=-b_i,\qquad \sum_i x_{ij}=b_j,\qquad
+  x_{ij}\leq \min(-b_i,b_j)y_{ij}.
+\]
+An integer solver could be benchmarked against \texttt{exact2}.
+Mingozzi and Roberti~\cite{mingozzi2017} give another exact approach
+that matches payment patterns for sources and sinks.
+
+\textbf{Evolutionary search.}
+P\u{a}tca\c{s} and Bartha~\cite{patcas2019} evolve participant orderings,
+rewarding those with more zero-sum groups. With a fixed time budget per
+run, measure how often the search reaches the \texttt{exact2} optimum on
+small cases and how many payments it saves over \texttt{greedy} on larger ones.
 
 \newpage
 \begin{thebibliography}{9}
@@ -270,12 +295,21 @@ Shuzhen Chen, Opher Baron, and Ningyuan Chen.
 \emph{Optimal Dynamic Clearing for Interbank Payments}.
 Management Science, 71(4):2953--2974, 2025. Online 27 June 2024.
 \url{https://doi.org/10.1287/mnsc.2023.00380}.
+\bibitem{chenli2025}
+Yong Chen, Shi Li, and Zihao Liang.
+\emph{Complexity and Approximation Algorithms for Fixed Charge Transportation Problems}.
+arXiv:2504.18037, 2025. \url{https://arxiv.org/abs/2504.18037}.
 \bibitem{fertin2024}
 Guillaume Fertin, Oscar Fontaine, G\'{e}raldine Jean, and St\'{e}phane Vialette.
 \emph{The Maximum Zero-Sum Partition problem}.
 Theoretical Computer Science, 1019:114811, 1 December 2024.
 \url{https://doi.org/10.1016/j.tcs.2024.114811}.
 Author-deposited record: \url{https://hal.science/hal-04901397}.
+\bibitem{mingozzi2017}
+Aristide Mingozzi and Roberto Roberti.
+\emph{An Exact Algorithm for the Fixed Charge Transportation Problem Based on Matching Source and Sink Patterns}.
+Transportation Science, published online in 2017.
+\url{https://doi.org/10.1287/trsc.2017.0742}.
 \bibitem{patcas2011}
 Csaba P\u{a}tca\c{s}. \emph{The debts' clearing problem: a new approach}.
 Acta Universitatis Sapientiae, Informatica, 3(2):192--204, 2011.
