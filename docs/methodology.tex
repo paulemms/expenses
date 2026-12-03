@@ -12,28 +12,28 @@
 \begin{document}
 \maketitle
 
-\section{Problem and notation}
-One case of the shared expense problem consists of a number of expenses. Each expense
-consists of a payer, an integer expense amount $A\geq 0$, and an ordered list of $m\geq 1$ distinct participants who share that expense.
-The payer does not need to be in the list of participants.
+\section{Shared Expense Problem}
+One case of the shared expense problem contains a number of expenses enumerated
+by $e$. Each expense consists of a payer $p_e$, an integer expense amount
+$A_e\geq 0$, and an ordered list of $m_e$ distinct participants in set $P_e$ who
+share that expense. The payer does not need to be in the list of participants.
 All amounts are dimensionless integers.
 
-Each expense $e$ is shared amongst its participants $P_e$ and paid by $p_e$. Write
-$A=qm+r$, where $q$ is shared amongst the participants and $r$ is the remainder $0\leq r<m$.
-Credit the payer with $A$; debit the first
-$r$ participants with $q+1$ each and the others with $q$ each.
-The debits sum to $A$. Let $n_{e,i}$ be the balance change for person $i$
-from expense $e$, taking $n_{e,i}=0$ for anyone not involved. Including
-the payer, $\sum_{i\in P_e\cup\{p_e\}}n_{e,i}=0$.
-Positive balances receive payments; negative balances make them.
-Each expense is processed independently in this way. Often, the participants in each expense
-are the same but the method does not require this.
+For each expense put $A_e=q_e m_e+r_e$, where $q_e$ is shared amongst all
+participants and $r_e$ is the remainder $0\leq r_e<m_e$, which is shared amongst
+the first $r_e$ participants. Thus, credit the payer with $A_e$; debit the first
+$r_e$ participants with $q_e+1$ each and the others with $q_e$ each. The debits
+sum to $A_e$. Let $n_{e,i}$ be the balance change for person $i$ from expense
+$e$, taking $n_{e,i}=0$ for anyone not involved. Including the payer,
+$\sum_{i\in P_e\cup\{p_e\}}n_{e,i}=0$. Positive balances receive payments;
+negative balances make them. Each expense is processed independently in this
+way. Often, the participants in each expense are the same but the method does
+not require this.
 
 The net balances are then summed across all expenses
 in the case to arrive at a total net balance $b_i=\sum_e n_{e,i}$ for each
-person $i\in P$, where $P$ contains all payers and participants in the case.
+person $i\in P$, where $P$ contains all payers and participants.
 Thus $\sum_{i\in P}b_i=0$.
-
 
 Let $S=\{i\in P:b_i\ne0\}$, $n=|S|$, and $s(M)=\sum_{i\in M}b_i$ for
 $M\subseteq S$, with $s(\varnothing)=0$. Fix the input order of people;
