@@ -289,9 +289,23 @@ Minimize $\sum_{i\in D, j\in C}y_{ij}$ subject to
   x_{ij} &\leq \min(-b_i,b_j)y_{ij} && \forall (i,j)\in D\times C.
 \end{aligned}
 \]
-An integer solver could be benchmarked against \texttt{exact2}.
 Mingozzi and Roberti~\cite{mingozzi2017} give another exact approach
 that matches payment patterns for sources and sinks.
+
+A branch-and-cut solver such as \href{https://highs.info/}{HiGHS} can use
+the \texttt{greedy} settlement as an initial upper bound on $t_{\min}$.
+The linear programming relaxation gives a lower bound. The solver can
+tighten this bound with valid inequalities and branch on whether a payment
+is allowed. It can discard a branch once its lower bound reaches the best
+known payment count.
+
+There are $|D||C|$ binary indicators. Branching on these alone gives at
+most $2^{|D||C|}$ leaves. At each leaf, the allowed payments are fixed,
+so feasibility can be checked in polynomial time by a network flow
+algorithm. Since $|D|+|C|=n$, the leaf count is at most
+$2^{\lfloor n^2/4\rfloor}$. This loose bound allows a much larger search
+than the $O(n2^n)$ time bound for \texttt{exact2}. A benchmark could test
+how much pruning reduces the time to prove optimality in practice.
 
 \subsection{Evolutionary search}
 P\u{a}tca\c{s} and Bartha~\cite{patcas2019} evolve participant orderings,
