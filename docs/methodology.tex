@@ -52,8 +52,9 @@ are excluded. Each transfer counts as one payment, including repetitions.
 
 \section{Minimum number of payments to settle the debts}\label{sec:optimum}
 
-The minimum number of payments to settle the debts is \texorpdfstring{$n-c$}{n-c}
-, where $c$ is the maximum number of groups in a zero-sum partition.
+Let $t_{\min}$ denote the minimum number of payments needed to settle the
+debts. Then $t_{\min}=n-c$, where $c$ is the maximum number of groups in
+a zero-sum partition.
 
 Any zero-sum group of $k$ people can be settled in at most $k-1$ payments:
 transfer the smaller of a debtor's outstanding debt and a creditor's
@@ -68,7 +69,7 @@ Its $h$ components form a zero-sum partition, so $h\leq c$.
 A connected component on $k$ vertices needs at least $k-1$ edges;
 hence every settlement needs at least $n-h\geq n-c$ payments. Thus
 \begin{equation}\label{eq:optimum}
- \operatorname{OPT}=n-c.
+ t_{\min}=n-c.
 \end{equation}
 A maximum partition has no block with a proper nonempty zero-sum subset,
 or that block could be split to increase $c$. Such blocks require exactly
@@ -165,8 +166,8 @@ The packing is maximal and covers $S$: a nonempty leftover would be a
 zero-sum subset that could have been added. It need not maximize groups.
 With $\hat c$ selected groups and $t$ generated payments,
 \[
- \operatorname{OPT}\leq t\leq n-\hat c,
- \qquad t-\operatorname{OPT}\leq c-\hat c.
+ t_{\min}\leq t\leq n-\hat c,
+ \qquad t-t_{\min}\leq c-\hat c.
 \]
 For balances $(b_A,\ldots,b_I)=(4,1,-9,-12,5,-6,2,-6,21)$,
 the partition $\{A,G,F\}$, $\{B,E,H\}$, $\{C,D,I\}$ needs six payments
@@ -176,7 +177,7 @@ $\{A,C,E\}$; the remainder cannot split further, giving seven payments.
 This is the fixture in \path{tests/test_nonexact.py}.
 
 \subsection{Largest debt to largest credit (\texttt{greedy})}\label{sec:greedy}
-Select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
+In each iteration, select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
 Transfer $a=\min(-b_i,b_j)$ from $i$ to $j$, then update
 \[
  b_i\leftarrow b_i+a,\qquad b_j\leftarrow b_j-a.
@@ -187,19 +188,18 @@ require at most $n-1$ payments.
 
 The implementation selects people using two min-heaps, ordered by $b_i$
 for debtors and $-b_j$ for creditors. Each iteration removes both selected
-entries and reinserts the person with a nonzero remaining balance, if any.
+entries and reinserts the person with a non-zero remaining balance, if any.
 
 This method can be suboptimal: $(8,7,6,-9,-8,-4)$ produces five payments,
 although the groups $\{8,-8\}$ and $\{7,6,-9,-4\}$ need only four.
 Every active person must touch a payment, so for nonempty input
 \[
- \operatorname{OPT}\geq\lceil n/2\rceil,
- \qquad \frac{t}{\operatorname{OPT}}
+ t_{\min}\geq\lceil n/2\rceil,
+ \qquad \frac{t}{t_{\min}}
  \leq\frac{n-1}{\lceil n/2\rceil}<2,
- \qquad t-\operatorname{OPT}\leq c-1.
+ \qquad t-t_{\min}\leq c-1.
 \]
 
-\newpage
 \section{Payment generation, cost, and dispatch}\label{sec:comparison}
 The partition methods settle each group using \path{_settle}, which
 matches the smallest outstanding debt to the largest credit.
@@ -265,7 +265,7 @@ address timing costs and liquidity or privacy, respectively; their
 results do not directly minimize this static payment-count objective.
 
 \section{Further work}
-\textbf{Guaranteed approximation.}
+\subsection{Guaranteed approximation}
 Treat each debtor as a source and each creditor as a sink. Charging one
 unit per debtor--creditor pair used, irrespective of the amount sent,
 makes the total charge equal to the payment count. For this transportation
@@ -274,18 +274,26 @@ algorithm using at most $(6/5+\varepsilon)$ times the minimum number of
 payments for any fixed $\varepsilon>0$. Implementing it would improve
 on the factor-two guarantee of \texttt{greedy} for $\varepsilon<4/5$.
 
-\textbf{Exact integer programming.}
-Let $x_{ij}$ be the nonnegative integer amount debtor $i$ pays creditor
-$j$, and let $y_{ij}$ be binary. Minimize $\sum_{i,j}y_{ij}$ subject to
+\subsection{Exact integer programming}
+The net balances determine the debtor set $D=\{i\in P:b_i<0\}$ and
+the creditor set $C=\{j\in P:b_j>0\}$. For each $(i,j)\in D\times C$,
+let $x_{ij}$ be the nonnegative integer amount $i$ pays $j$, and let
+$y_{ij}$ be binary. A positive payment requires $y_{ij}=1$, so minimizing
+the sum of these indicators gives the minimum number of payments.
+
+Minimize $\sum_{i\in D, j\in C}y_{ij}$ subject to
 \[
-  \sum_j x_{ij}=-b_i,\qquad \sum_i x_{ij}=b_j,\qquad
-  x_{ij}\leq \min(-b_i,b_j)y_{ij}.
+\begin{aligned}
+  \sum_{j\in C}x_{ij} &= -b_i && \forall i\in D,\\
+  \sum_{i\in D}x_{ij} &= b_j && \forall j\in C,\\
+  x_{ij} &\leq \min(-b_i,b_j)y_{ij} && \forall (i,j)\in D\times C.
+\end{aligned}
 \]
 An integer solver could be benchmarked against \texttt{exact2}.
 Mingozzi and Roberti~\cite{mingozzi2017} give another exact approach
 that matches payment patterns for sources and sinks.
 
-\textbf{Evolutionary search.}
+\subsection{Evolutionary search}
 P\u{a}tca\c{s} and Bartha~\cite{patcas2019} evolve participant orderings,
 rewarding those with more zero-sum groups. With a fixed time budget per
 run, measure how often the search reaches the \texttt{exact2} optimum on
