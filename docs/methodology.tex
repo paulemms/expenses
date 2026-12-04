@@ -42,7 +42,7 @@ nonempty set $G\subseteq S$ with $s(G)=0$. A zero-sum partition covers
 $S$ with disjoint such groups; $c$ is its maximum possible group count.
 For empty $S$, set $c=0$.
 
-A settlement is a list of positive integer transfers between distinct
+A case settlement is a list of positive integer transfers between distinct
 people in $S$, satisfying
 \[
  \operatorname{inflow}(i)-\operatorname{outflow}(i)=b_i.
@@ -50,7 +50,11 @@ people in $S$, satisfying
 Transfers are unrestricted by the original expenses; zero-balance people
 are excluded. Each transfer counts as one payment, including repetitions.
 
-\section{Why the minimum is \texorpdfstring{$n-c$}{n-c}}\label{sec:optimum}
+\section{Minimum number of payments to settle the debts}\label{sec:optimum}
+
+The minimum number of payments to settle the debts is \texorpdfstring{$n-c$}{n-c}
+, where $c$ is the maximum number of groups in a zero-sum partition.
+
 Any zero-sum group of $k$ people can be settled in at most $k-1$ payments:
 transfer the smaller of a debtor's outstanding debt and a creditor's
 outstanding credit, then repeat. Every payment clears at least one
@@ -77,7 +81,7 @@ Subsets are represented by bitmasks in the fixed input order. Removing
 people produces a smaller integer mask, allowing bottom-up evaluation
 of the dynamic programs below.
 
-\subsection{\texttt{exact0}: recursion without caching}\label{sec:exact0}
+\subsection{Recursion without caching (\texttt{exact0})}\label{sec:exact0}
 For zero-sum $M\subseteq S$, let $C(M)$ be the largest number of groups
 in a zero-sum partition of $M$. Its Bellman equation is
 \begin{equation}\label{eq:exact0-bellman}
@@ -104,7 +108,7 @@ leads to a call on $\{C,D\}$, then the empty set: two groups.
 Choosing all four as one group gives only one. The best partition needs
 $4-2=2$ payments: $B$ pays $A$ 5 and $D$ pays $C$ 3.
 
-\subsection{\texttt{exact1}: cached subset results}\label{sec:exact1}
+\subsection{Cached subsets (\texttt{exact1})}\label{sec:exact1}
 For every subset $M$, let $D(M)$ be the maximum number of disjoint
 zero-sum groups contained in $M$, allowing people to remain unused.
 Precompute the nonempty zero-sum subsets. The base case and recurrence
@@ -130,7 +134,7 @@ Consequently a group parent is selected, and removing it preserves zero
 total. Following parents from $S$ therefore recovers a complete maximum
 partition. This reconstruction guarantee applies to zero-sum inputs.
 
-\subsection{\texttt{exact2}: cached prefix counts}\label{sec:exact2}
+\subsection{Cached prefix counts (\texttt{exact2})}\label{sec:exact2}
 Let $F(M)$ be the maximum number of nonempty zero-sum prefixes in any
 ordering of $M$. Initialize the empty state and, for nonempty $M$,
 compute subset sums and prefix counts by
@@ -153,7 +157,7 @@ group whenever the remaining set sums to zero. This recovers a maximum
 partition. An equivalent method is described in the official AtCoder
 editorial~\cite{atcoder2025}.
 
-\subsection{\texttt{heuristic}: smallest groups first}\label{sec:heuristic}
+\subsection{Smallest groups first (\texttt{heuristic})}\label{sec:heuristic}
 Enumerate all zero-sum subsets in increasing size, starting at two, then
 select each subset disjoint from earlier choices. Equal-size choices
 follow enumeration order. The explicit stable sort is redundant.
@@ -171,14 +175,19 @@ With input order $A,C,E,B,F,G,H,I,D$, the heuristic first chooses
 $\{A,C,E\}$; the remainder cannot split further, giving seven payments.
 This is the fixture in \path{tests/test_nonexact.py}.
 
-\subsection{\texttt{greedy}: largest debt to largest credit}\label{sec:greedy}
-Use min-heaps with keys $b_i$ for debtors and $-b_i$ for creditors.
-Both keys are negative magnitudes, so the roots select the largest debt
-and credit. For root keys $k_D,k_C$, transfer
-$a=\min(-k_D,-k_C)$ and reinsert any nonzero remainder with key $k+a$.
-Each iteration makes two pops and at most one push, clears at least one
-balance, and decreases total outstanding debt by $a$. Zero total ensures
-both heaps empty together, after at most $n-1$ payments.
+\subsection{Largest debt to largest credit (\texttt{greedy})}\label{sec:greedy}
+Select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
+Transfer $a=\min(-b_i,b_j)$ from $i$ to $j$, then update
+\[
+ b_i\leftarrow b_i+a,\qquad b_j\leftarrow b_j-a.
+\]
+Repeat until all balances are zero. Each payment clears at least one
+balance, and the final payment clears two. Thus $n>0$ active balances
+require at most $n-1$ payments.
+
+The implementation selects people using two min-heaps, ordered by $b_i$
+for debtors and $-b_j$ for creditors. Each iteration removes both selected
+entries and reinserts the person with a nonzero remaining balance, if any.
 
 This method can be suboptimal: $(8,7,6,-9,-8,-4)$ produces five payments,
 although the groups $\{8,-8\}$ and $\{7,6,-9,-4\}$ need only four.
