@@ -17,7 +17,7 @@ expenses/
 ├── settle_expenses.py       # Core algorithm (net_balances, settle_expenses, validate_expense, parse_csv)
 ├── run_csv_tests.py         # CLI runner — reads CSV, prints settlements, verifies zero-sum
 ├── tests/
-│   ├── data/standard_test_problems.csv  # 23 cases with expected settlements
+│   ├── data/standard_test_problems.csv  # 24 cases with expected settlements
 │   ├── test_exact0.py       # Uncached recursive solver checks
 │   ├── test_exact1.py       # Cached exact1 scenarios and settlement checks
 │   ├── test_exact2.py       # Cached prefix-DP optimality and reconstruction checks
@@ -242,7 +242,7 @@ When the payer is also a participant, they receive +amount (credited) and -share
 | `settle_expenses.py` | All logic lives here — algorithm, parsing, validation |
 | `test_settle_expenses.py` | Most comprehensive test file — covers all public APIs |
 | `tests/test_exact1.py` | Dedicated cached exact1 settlement checks |
-| `standard_test_problems.csv` | 23 cases with expected settlements, including edge cases and solver counterexamples |
+| `standard_test_problems.csv` | 24 cases with expected settlements, including edge cases and solver counterexamples |
 | `spec.md` | Original assessment specification — reference for requirements |
 | `test_nonexact.py` | Tests both heuristic methods and compares them with exact2 |
 

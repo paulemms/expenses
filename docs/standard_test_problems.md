@@ -330,6 +330,25 @@ Largest-debt-to-largest-credit uses five payments on this case. The exact minimu
 | E | A | 8 |
 | F | B | 4 |
 
+## Case greedy_counterexample_seven_people
+
+Greedy settles the opposite balances of 5 first. Among the five remaining people it sends 3 to A and leaves E owing two separate payments. Greedy uses five payments overall and the minimum is four.
+
+| Payer | Amount | Participants (in order) |
+| --- | ---: | --- |
+| A | 4 | D, E |
+| B | 3 | C |
+| F | 5 | G |
+
+**Exact solution (4 payments)**
+
+| Sender | Recipient | Amount |
+| --- | --- | ---: |
+| C | B | 3 |
+| D | A | 2 |
+| E | A | 2 |
+| G | F | 5 |
+
 ## Case nineteen_active_balances
 
 Nineteen non-zero balances trigger the default auto fallback to greedy. The exact minimum is ten payments.
