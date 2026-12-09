@@ -95,6 +95,27 @@ has at least three people. Hence $c\leq\lfloor n/3\rfloor$ and
  t_{\min}\geq n-\lfloor n/3\rfloor=\lceil 2n/3\rceil.
 \]
 
+In a minimum-payment settlement, any two people make at most one payment
+between them. Combining payments in the same direction or netting payments
+in opposite directions would preserve all net balances and reduce the
+payment count.
+
+Several settlements can reach the same minimum. If $A$ and $B$ each owe
+5 and $C$ and $D$ are each owed 5, then $A$ can pay $C$ and $B$ can pay $D$,
+or $A$ can pay $D$ and $B$ can pay $C$. Both settlements attain the
+two-payment lower bound in \eqref{eq:debtor-creditor-bound}.
+
+Optimal partitions can have different group sizes. For balances
+$(+2,-2,+3,-5,+6,-4)$, both of the following partitions have two
+zero-sum groups.
+\begin{align*}
+ (+2,-2),\quad (+3,-5,+6,-4) &\qquad \text{(sizes $2$ and $4$)},\\
+ (+2,+3,-5),\quad (-2,+6,-4) &\qquad \text{(sizes $3$ and $3$)}.
+\end{align*}
+Three groups would require three equal-and-opposite pairs, but
+$(+2,-2)$ is the only such pair. Thus both partitions give the minimum
+of $6-2=4$ payments by \eqref{eq:optimum}.
+
 \section{Exact algorithms}
 Subsets are represented by bitmasks in the fixed input order. Removing
 people produces a smaller integer mask, allowing bottom-up evaluation
