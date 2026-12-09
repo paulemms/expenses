@@ -1,4 +1,4 @@
-"""Validity, optimality comparisons and dispatch checks for heuristic and greedy."""
+"""Validity, optimality comparisons and dispatch checks for smallest_first and greedy."""
 
 import random
 import unittest
@@ -10,14 +10,14 @@ from tests.settlement_method_checks import (
 )
 
 
-class TestHeuristicVsExact(unittest.TestCase):
-    """Test cases where heuristic produces suboptimal results."""
+class TestSmallestFirstVsExact(unittest.TestCase):
+    """Test cases where smallest_first produces suboptimal results."""
 
-    def test_heuristic_uses_more_payments(self):
-        """Heuristic uses seven payments where six suffice."""
+    def test_smallest_first_uses_more_payments(self):
+        """Smallest-first selection uses seven payments where six suffice."""
         cases, minimum_counts = load_standard_csv_cases(self)
-        case_id = "heuristic_counterexample"
-        payments = settle_expenses(cases[case_id], "heuristic")
+        case_id = "smallest_first_counterexample"
+        payments = settle_expenses(cases[case_id], "smallest_first")
         self.assertEqual(minimum_counts[case_id], 6)
         self.assertEqual(len(payments), 7)
 
@@ -55,7 +55,7 @@ class TestLargeNHeuristicRouting(unittest.TestCase):
 class TestHeuristicMethods(unittest.TestCase):
     """Shared settlement scenarios for both non-exact methods."""
 
-    methods = ("heuristic", "greedy")
+    methods = ("smallest_first", "greedy")
 
     def test_empty_input(self):
         for method in self.methods:
@@ -70,7 +70,7 @@ class TestHeuristicMethods(unittest.TestCase):
                     payments = settle_expenses(expenses, method=method)
                     check_settlement(self, expenses, payments)
                     self.assertGreaterEqual(len(payments), minimum_counts[case_id])
-                    if method == "heuristic" and case_id == "nineteen_active_balances":
+                    if method == "smallest_first" and case_id == "nineteen_active_balances":
                         self.assertEqual(len(payments), minimum_counts[case_id])
 
 
@@ -85,14 +85,9 @@ class TestGreedyMethod(unittest.TestCase):
     """
 
     def test_greedy_is_optimal_on_known_optimum(self):
-        """On the known-optimum fixture, greedy matches exact2 (6), not heuristic (7).
-
-        The fixture has a known optimum of 6 payments; the heuristic misses it
-        with 7. Greedy reaches the optimum here, which also confirms the heap
-        implementation settles to zero on this multi-group input.
-        """
+        """Greedy reaches the six-payment optimum on the smallest_first counterexample."""
         cases, minimum_counts = load_standard_csv_cases(self)
-        case_id = "heuristic_counterexample"
+        case_id = "smallest_first_counterexample"
         result = settle_expenses(cases[case_id], "greedy")
         self.assertEqual(minimum_counts[case_id], 6)
         self.assertEqual(len(result), 6)

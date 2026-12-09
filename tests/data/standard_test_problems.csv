@@ -28,13 +28,13 @@ three_payers,Charlie,200,Alice;Bob;Charlie,,
 overlapping_participant_groups,Alice,500,Alice;Bob;Charlie;Dave,"[{""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 125}, {""sender"": ""Dave"", ""recipient"": ""Alice"", ""amount"": 50}, {""sender"": ""Dave"", ""recipient"": ""Bob"", ""amount"": 75}]",Multiple payers and overlapping participant lists produce a case with a three-payment optimum.
 overlapping_participant_groups,Bob,300,Alice;Bob;Charlie,,
 overlapping_participant_groups,Charlie,200,Alice;Charlie,,
-heuristic_counterexample,A,8,A;C,"[{""sender"": ""C"", ""recipient"": ""I"", ""amount"": 9}, {""sender"": ""D"", ""recipient"": ""I"", ""amount"": 12}, {""sender"": ""F"", ""recipient"": ""A"", ""amount"": 4}, {""sender"": ""F"", ""recipient"": ""G"", ""amount"": 2}, {""sender"": ""H"", ""recipient"": ""B"", ""amount"": 1}, {""sender"": ""H"", ""recipient"": ""E"", ""amount"": 5}]",Smallest-group-first uses seven payments on this case. The exact minimum is six.
-heuristic_counterexample,E,10,E;C,,
-heuristic_counterexample,B,2,B;F,,
-heuristic_counterexample,G,4,G;H,,
-heuristic_counterexample,I,24,I;D,,
-heuristic_counterexample,I,10,I;F,,
-heuristic_counterexample,I,8,I;H,,
+smallest_first_counterexample,A,8,A;C,"[{""sender"": ""C"", ""recipient"": ""I"", ""amount"": 9}, {""sender"": ""D"", ""recipient"": ""I"", ""amount"": 12}, {""sender"": ""F"", ""recipient"": ""A"", ""amount"": 4}, {""sender"": ""F"", ""recipient"": ""G"", ""amount"": 2}, {""sender"": ""H"", ""recipient"": ""B"", ""amount"": 1}, {""sender"": ""H"", ""recipient"": ""E"", ""amount"": 5}]",Smallest-group-first uses seven payments on this case. The exact minimum is six.
+smallest_first_counterexample,E,10,E;C,,
+smallest_first_counterexample,B,2,B;F,,
+smallest_first_counterexample,G,4,G;H,,
+smallest_first_counterexample,I,24,I;D,,
+smallest_first_counterexample,I,10,I;F,,
+smallest_first_counterexample,I,8,I;H,,
 greedy_counterexample,A,8,D,"[{""sender"": ""D"", ""recipient"": ""B"", ""amount"": 3}, {""sender"": ""D"", ""recipient"": ""C"", ""amount"": 6}, {""sender"": ""E"", ""recipient"": ""A"", ""amount"": 8}, {""sender"": ""F"", ""recipient"": ""B"", ""amount"": 4}]",Largest-debt-to-largest-credit uses five payments on this case. The exact minimum is four.
 greedy_counterexample,B,1,D,,
 greedy_counterexample,B,6,E,,

@@ -77,7 +77,7 @@ $k-1$ payments. Arbitrary zero-sum groups may require fewer.
 The empty instance needs no payments; every nonempty instance has a
 settlement with at most $n-1$ payments.
 
-\section{Algorithms}
+\section{Exact algorithms}
 Subsets are represented by bitmasks in the fixed input order. Removing
 people produces a smaller integer mask, allowing bottom-up evaluation
 of the dynamic programs below.
@@ -158,23 +158,30 @@ group whenever the remaining set sums to zero. This recovers a maximum
 partition. An equivalent method is described in the official AtCoder
 editorial~\cite{atcoder2025}.
 
-\subsection{Smallest groups first (\texttt{heuristic})}\label{sec:heuristic}
-Enumerate all zero-sum subsets in increasing size, starting at two, then
-select each subset disjoint from earlier choices. Equal-size choices
-follow enumeration order. The explicit stable sort is redundant.
-The packing is maximal and covers $S$: a nonempty leftover would be a
-zero-sum subset that could have been added. It need not maximize groups.
-With $\hat c$ selected groups and $t$ generated payments,
+\section{Heuristic algorithms}
+\subsection{Smallest groups first (\texttt{smallest\_first})}\label{sec:smallest-first}
+The method tries to form as many zero-sum groups as possible by
+choosing small groups first. It considers pairs of people with non-zero
+balances, then triples, then larger groups. Within each size it considers
+combinations in input order. It accepts a group if its balances sum to
+zero and all its members are still unassigned. Each choice is permanent.
+The selected groups are then settled separately.
+
+The groups cover $S$ because any people left over would themselves form
+a zero-sum group that the heuristic would have accepted. Each selected
+group of $k$ people needs exactly $k-1$ payments by Section~\ref{sec:optimum}.
+Any proper nonempty zero-sum subset would have been considered earlier,
+when all its members were still unassigned. Thus, if the heuristic finds
+$\hat c$ groups, its payment count $t$ and its excess over the minimum are
 \[
- t_{\min}\leq t\leq n-\hat c,
- \qquad t-t_{\min}\leq c-\hat c.
+ t=n-\hat c,\qquad t-t_{\min}=c-\hat c.
 \]
-For balances $(b_A,\ldots,b_I)=(4,1,-9,-12,5,-6,2,-6,21)$,
-the partition $\{A,G,F\}$, $\{B,E,H\}$, $\{C,D,I\}$ needs six payments
-and is optimal because no zero-sum pairs exist.
-With input order $A,C,E,B,F,G,H,I,D$, the heuristic first chooses
-$\{A,C,E\}$; the remainder cannot split further, giving seven payments.
-This is the fixture in \path{tests/test_nonexact.py}.
+For balances $(2,2,-4,5,-1,-1,-1,-1,-1)$ in that order, the first
+zero-sum triple is $(2,2,-4)$. It takes two payments to settle it.
+The five people with balance $-1$ then each pay the person with balance
+$5$, giving seven payments in total. Choosing two groups of $(2,-1,-1)$
+and one of $(5,-4,-1)$ takes six payments. This is optimal because
+every zero-sum group in this example needs at least three people.
 
 \subsection{Largest debt to largest credit (\texttt{greedy})}\label{sec:greedy}
 In each iteration, select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
@@ -217,7 +224,7 @@ Method & Worst-case time & Space & Minimum guaranteed \\
 \texttt{exact0} & $2^{\Theta(n\log n)}$ & $O(n)$ & Yes \\
 \texttt{exact1} & $O(3^n)$ & $O(2^n)$ & Yes \\
 \texttt{exact2} & $O(n2^n)$ & $O(2^n)$ & Yes \\
-\texttt{heuristic} & $O(n2^n)$ & $O(n2^n)$ & No \\
+\texttt{smallest\_first} & $O(n2^n)$ & $O(n2^n)$ & No \\
 \texttt{greedy} & $O(n\log n)$ & $O(n)$ & No \\
 \bottomrule
 \end{tabular}
@@ -226,7 +233,7 @@ For \texttt{exact0}, partial set partitions bound the search by
 $2^{O(n\log n)}$; $m!$ pairings of $m$ balances $+1$ with $m$ balances
 $-1$ give the matching lower order in the exponent.
 The DP transition counts are $(3^n-1)/2$ for \texttt{exact1} and
-$n2^{n-1}$ for \texttt{exact2}. The heuristic stores explicit subsets;
+$n2^{n-1}$ for \texttt{exact2}. The \texttt{smallest\_first} method stores explicit subsets;
 for $Z$ stored groups, sorting costs at most $O(Z\log Z)$.
 These bounds include group settlement and count constant-cost word
 operations; Python integer costs also depend on bit lengths.
@@ -243,10 +250,10 @@ Unknown methods raise \texttt{ValueError}, including on empty inputs.
 \path{parse_csv} validates expenses and groups rows by \texttt{case\_id};
 cases are independent. Direct Python callers must supply valid expenses.
 Payments have keys \texttt{sender}, \texttt{recipient}, and \texttt{amount}.
-The remaining-people branch is defensive: the exact and maximal heuristic
-partitions cover everyone. Tests compare exact methods on small exhaustive
-and randomized cases, verify final balances, and include the nonexact
-counterexamples above.
+The remaining-people branch is defensive because all partition methods
+cover everyone. Tests compare exact methods on small exhaustive
+and randomized cases, verify final balances, and include counterexamples
+for both \texttt{smallest\_first} and \texttt{greedy}.
 
 \section{Research context}
 The debts' clearing literature~\cite{patcas2009,patcas2011} and Maximum Zero-Sum
@@ -266,7 +273,7 @@ groups and hence a settlement with $m$ payments. Deciding whether that split
 exists is the Partition problem.
 
 An approximation guarantee on group count gives an additive bound on the
-number of extra payments, as shown for the heuristic above.
+number of extra payments, as shown in Section~\ref{sec:smallest-first}.
 
 Shamos and Trick~\cite{shamos2001} give a graph-based treatment of payment
 minimization and a settlement construction using at most $n-1$ payments.

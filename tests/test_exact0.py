@@ -37,7 +37,7 @@ class TestExact0(unittest.TestCase):
     def test_standard_csv_cases(self):
         check_standard_csv_cases(self, method="exact0")
 
-    def test_known_optimum_where_heuristic_fails(self):
+    def test_known_optimum_where_smallest_first_fails(self):
         expenses = [
             {"payer": payer, "amount": amount, "participants": [payer, debtor]}
             for payer, amount, debtor in [

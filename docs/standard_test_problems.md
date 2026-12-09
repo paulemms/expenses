@@ -22,7 +22,7 @@
 - [Case disjoint_participant_groups](#test-case-18) — Two disjoint groups share one case ID.
 - [Case three_payers](#test-case-19) — Three payers share all expenses.
 - [Case overlapping_participant_groups](#test-case-20) — Multiple payers and overlapping participant lists produce a case with a three-payment optimum.
-- [Case heuristic_counterexample](#test-case-21) — Smallest-group-first uses seven payments on this case.
+- [Case smallest_first_counterexample](#test-case-21) — Smallest-group-first uses seven payments on this case.
 - [Case greedy_counterexample](#test-case-22) — Largest-debt-to-largest-credit uses five payments on this case.
 - [Case greedy_counterexample_seven_people](#test-case-23) — Greedy settles the opposite balances of 5 first.
 - [Case nineteen_active_balances](#test-case-24) — Nineteen non-zero balances trigger the default auto fallback to greedy.
@@ -506,7 +506,7 @@ Multiple payers and overlapping participant lists produce a case with a three-pa
 
 <a name="test-case-21"></a>
 
-## Case heuristic_counterexample
+## Case smallest_first_counterexample
 
 Smallest-group-first uses seven payments on this case. The exact minimum is six.
 

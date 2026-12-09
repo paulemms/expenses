@@ -16,7 +16,7 @@ Method dispatch:
                    provably minimum for any n
     "exact2"     — cached bottom-up bitmask DP maximizing zero-sum prefixes,
                    one-person transitions, O(n * 2^n) time, provably minimum
-    "heuristic"  — greedy subset selection, fast for any size
+    "smallest_first" — select disjoint zero-sum groups in increasing order of size
     "greedy"     — polynomial O(n log n), not guaranteed minimal
     "auto"       — exact2 for n <= threshold; warns + falls back to greedy
                    above the threshold.
@@ -90,7 +90,7 @@ def settle_expenses(expenses: List[Expense], method: str = "auto", threshold: in
                 "exact2" (O(n * 2^n) bottom-up bitmask DP with cached
                 zero-sum prefix counts and one-person transitions,
                 provably minimum),
-                "heuristic" (exponential subset enumeration, near-minimum,
+                "smallest_first" (exponential smallest-group-first search,
                 may miss the optimum), or "greedy" (polynomial O(n log n)
                 largest-debtor-to-largest-creditor settlement, not
                 guaranteed minimal, no size limit). "auto" uses exact2 and
@@ -105,10 +105,10 @@ def settle_expenses(expenses: List[Expense], method: str = "auto", threshold: in
             - "recipient": str
             - "amount": int
     """
-    if method not in ("auto", "exact0", "exact1", "exact2", "heuristic", "greedy"):
+    if method not in ("auto", "exact0", "exact1", "exact2", "smallest_first", "greedy"):
         raise ValueError(
             f"Unknown method: {method!r}. Must be 'auto', 'exact0', 'exact1', 'exact2', "
-            "'heuristic', or 'greedy'."
+            "'smallest_first', or 'greedy'."
         )
 
     if not expenses:
@@ -153,7 +153,7 @@ def settle_expenses(expenses: List[Expense], method: str = "auto", threshold: in
     elif effective_method == "exact2":
         zero_sum_groups = _find_max_zero_sum_subsets_exact2(people, non_zero_balances)
     else:
-        zero_sum_groups = _find_max_zero_sum_subsets_heuristic(people, non_zero_balances)
+        zero_sum_groups = _find_zero_sum_subsets_smallest_first(people, non_zero_balances)
 
     # Generate payments
     payments = []
@@ -237,11 +237,8 @@ def _greedy_settle_balances(balances: Balances) -> List[Payment]:
     return payments
 
 
-def _find_max_zero_sum_subsets_heuristic(people: List[str], balances: Balances) -> List[Set[str]]:
-    """Greedy heuristic: enumerate all zero-sum subsets, pick smallest first.
-
-    Fast but not provably optimal.
-    """
+def _find_zero_sum_subsets_smallest_first(people: List[str], balances: Balances) -> List[Set[str]]:
+    """Select disjoint zero-sum groups in increasing order of size."""
     people_map = {p: balances[p] for p in people}
     zero_sum_subsets = []
 

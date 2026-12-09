@@ -22,7 +22,7 @@ expenses/
 │   ├── test_exact1.py       # Cached exact1 scenarios and settlement checks
 │   ├── test_exact2.py       # Cached prefix-DP optimality and reconstruction checks
 │   ├── test_settle_expenses.py  # Default settlement, parsing and balance checks
-│   ├── test_nonexact.py      # Heuristic and greedy validity, exact2 comparisons and dispatch
+│   ├── test_nonexact.py      # Smallest-first and greedy validity, exact2 comparisons and dispatch
 │   └── settlement_method_checks.py  # Shared method scenario checks
 ├── spec.md                  # Original specification (assessment prompt)
 ├── README.md                # Project summary
@@ -47,7 +47,7 @@ python -m unittest discover -v
 ```bash
 python -m unittest tests.test_settle_expenses.TestNetBalances -v
 python -m unittest tests.test_exact1 -v
-python -m unittest tests.test_nonexact.TestHeuristicVsExact -v
+python -m unittest tests.test_nonexact.TestSmallestFirstVsExact -v
 ```
 
 ### Run standard test problems
@@ -79,14 +79,14 @@ python run_csv_tests.py tests/data/standard_test_problems.csv
      maximizes zero-sum prefixes in an ordering of each subset. Caches subset
      sums and best prefix counts; tries each person as the last one added.
      O(n*2^n) time / O(2^n) space, with no enforced size limit.
-   - **Heuristic** (`method="heuristic"`): exponential smallest-subset-first
-     enumeration — kept as the exponential fallback, not provably optimal.
+   - **Smallest groups first** (`method="smallest_first"`) enumerates zero-sum groups
+     in increasing order of size and accepts each group disjoint from earlier choices.
    - **Greedy** (`method="greedy"`): polynomial O(n log n) greedy
      largest-debtor-to-largest-creditor matching over all balances at once via
      two binary heaps. Not guaranteed minimal, no size limit.
    - **Auto** (`method="auto"`): `exact2` for n≤18; **warns + falls back to greedy** for n>18.
-4. For the exact/heuristic paths, settle each zero-sum subset with greedy
-   largest-debtor-to-largest-creditor matching, then settle remaining people.
+4. For the partition methods, settle each zero-sum group with `_settle`,
+   which matches the smallest outstanding debt to the largest credit.
 
 **Formula**: Minimum payments = `n - c` where `n` = non-zero balances, `c` = disjoint zero-sum subsets found.
 
@@ -104,7 +104,7 @@ python run_csv_tests.py tests/data/standard_test_problems.csv
 | `_find_max_zero_sum_subsets_exact0()` | settle_expenses.py | Internal: recursive optimal partition search without caching |
 | `_find_max_zero_sum_subsets_exact1()` | settle_expenses.py | Internal: exact1, bottom-up bitmask DP with cached subset results |
 | `_find_max_zero_sum_subsets_exact2()` | settle_expenses.py | Internal: exact2, cached zero-sum prefix counts with one-person transitions |
-| `_find_max_zero_sum_subsets_heuristic()` | settle_expenses.py | Internal: greedy subset enumeration |
+| `_find_zero_sum_subsets_smallest_first()` | settle_expenses.py | Internal: greedy subset enumeration |
 | `_greedy_settle_balances(balances)` | settle_expenses.py | Internal: O(n log n) greedy matching over all balances via two binary heaps |
 
 ---
@@ -182,8 +182,8 @@ case_id,payer,amount,participants
 - **TestExact1**: Empty input and standard CSV settlements checked against saved minimum payment counts
 
 ### `test_nonexact.py`
-- **TestHeuristicMethods**: Empty input, settlement validity, and payment bounds on the standard CSV for `heuristic` and `greedy`
-- **TestHeuristicVsExact**: Checks that `heuristic` uses seven payments where the saved minimum is six
+- **TestHeuristicMethods**: Empty input, settlement validity, and payment bounds on the standard CSV for `smallest_first` and `greedy`
+- **TestSmallestFirstVsExact**: Checks that `smallest_first` uses seven payments where the saved minimum is six
 - **TestGreedyMethod**: Known optimal and suboptimal cases, large inputs, method validation, and comparison with `_settle`
 - **TestLargeNHeuristicRouting**: Auto dispatch to greedy above the exact threshold
 
@@ -210,7 +210,7 @@ the subset sum is zero. Every return to zero marks a group boundary. The
 subset sums are cached too. This reduces the work per k-person subset from
 2^(k-1) candidate groups in `exact1` to k transitions in `exact2`, giving
 O(n*2^n) time and O(2^n) space. Parent bits recover the ordering and groups.
-The heuristic sorts all zero-sum subsets by size and greedily selects
+`smallest_first` sorts all zero-sum subsets by size and greedily selects
 non-overlapping ones.
 
 ### Known Limitation
