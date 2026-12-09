@@ -254,10 +254,19 @@ Partition problem~\cite{fertin2024} study this objective; Yao's
 thesis~\cite{yao2017} studies zero-sum packing and approximation.
 Equal balances remain distinct occurrences, one per person.
 The decision problem of at most $K$ payments is equivalent to at least
-$n-K$ groups and is NP-complete; optimization is NP-hard. This does not
-prove polynomial exact algorithms impossible or make $3^n$ necessary.
-Group-count approximation ratios do not transfer unchanged to payment
-counts; the additive bound above gives the appropriate translation.
+$n-K$ groups and is NP-complete. A polynomial-time algorithm that always
+finds the minimum for arbitrary balances would imply $\mathrm{P}=\mathrm{NP}$.
+
+The hardness already appears with two creditors~\cite{shamos2001,haeringer2023}.
+Take $m$ debtors whose debts sum to $2B$ and two creditors who are each owed
+$B$. By \eqref{eq:optimum}, settling in at most $m$ payments requires at least
+two zero-sum groups. Each group needs a creditor, so the debts must split into
+two sets each summing to $B$. Conversely, such a split gives two zero-sum
+groups and hence a settlement with $m$ payments. Deciding whether that split
+exists is the Partition problem.
+
+An approximation guarantee on group count gives an additive bound on the
+number of extra payments, as shown for the heuristic above.
 
 Shamos and Trick~\cite{shamos2001} give a graph-based treatment of payment
 minimization and a settlement construction using at most $n-1$ payments.
@@ -274,13 +283,33 @@ these policies~\cite{esteva2026scheduling}.
 
 \section{Further work}
 \subsection{Guaranteed approximation}
+An optimal settlement can use only direct payments from debtors to creditors,
+as in the construction for \eqref{eq:optimum}. The payment amounts split
+both the debt magnitudes and the credits into the same multiset of positive
+integers. Conversely, a common split gives a payment for each piece by
+matching its debtor and creditor occurrences. Minimising the number of pieces
+is the two-multiset minimum common integer partition problem. Lin and
+Tong~\cite{lin2021} use weighted set packing to obtain a polynomial-time
+algorithm that uses at most $(6/5)t_{\min}$ payments.
+
 Treat each debtor as a source and each creditor as a sink. Charging one
 unit per debtor--creditor pair used, irrespective of the amount sent,
-makes the total charge equal to the payment count. For this transportation
-problem, Chen, Li, and Liang~\cite{chenli2025} give a polynomial-time
-algorithm using at most $(6/5+\varepsilon)$ times the minimum number of
-payments for any fixed $\varepsilon>0$. Implementing it would improve
-on the factor-two guarantee of \texttt{greedy} for $\varepsilon<4/5$.
+makes the total charge equal to the payment count. Chen, Li, and
+Liang~\cite[Section~5]{chenli2025} give a polynomial-time algorithm that
+clears all balances using at most $(6/5+\varepsilon)t_{\min}$ payments for
+any fixed $\varepsilon>0$.
+
+The algorithm first settles equal and opposite balances in pairs. For
+each size limit $k=3,4,5$, it enumerates zero-sum groups of at most $k$
+people and uses local search to find a disjoint collection. It settles
+those groups and the remaining balances, then takes the cheapest of the
+three settlements in terms of payment count.
+
+\subsection{Branch-and-bound over zero-sum groups}
+Hultberg and Cardoso~\cite{hultberg1997} use \eqref{eq:optimum} in their
+teacher assignment model. Their exact algorithm branches on whether to
+include a candidate balanced group and uses an upper bound on the number
+of groups to prune the search.
 
 \subsection{Exact integer programming}
 The net balances determine the debtor set $D=\{i\in P:b_i<0\}$ and
@@ -327,8 +356,12 @@ run, measure how often the search reaches the \texttt{exact2} optimum on
 small cases and how many payments it saves over \texttt{greedy} on larger ones.
 
 \subsection{Other heuristic approaches}
-Greedy randomized adaptive search combines randomized construction with
-local improvement~\cite{feo1995}. Simulated annealing sometimes accepts
+Lozano et al.~\cite{lozano2016} use randomised greedy choices to construct
+multiple common integer partitions and retain the one with the fewest
+pieces. For settlement, each restart yields a feasible payment list.
+
+Greedy randomized adaptive search improves randomly constructed solutions
+through local search~\cite{feo1995}. Simulated annealing sometimes accepts
 worse moves to escape local optima~\cite{kirkpatrick1983} and has been
 tested on number partitioning~\cite{johnson1991}. Iterated local search
 alternates perturbation with local improvement~\cite{lourenco2001}.
@@ -340,8 +373,37 @@ search~\cite{bengio2020}. Examples include learned heuristics for graph
 problems~\cite{dai2017} and reinforcement learning for industrial
 optimization~\cite{chung2025}.
 
+\section{Further implementation}
+For arbitrary balances, the cited exact algorithms offer no better
+worst-case time bound than the $O(n2^n)$ of \texttt{exact2}. Salom\'e's
+inclusion--exclusion algorithm runs in $O^*(2^n)$ time, where $O^*$
+suppresses polynomial factors~\cite{salome2017}. NP-hardness alone does
+not establish an $n2^n$ lower bound.
+
+\textbf{Bitset evaluation.}
+\texttt{netmin} evaluates the \texttt{exact2} recurrence in batches using
+bitsets that span the $2^n$ subsets. Its author reports about 8\,ms for the
+dynamic program at $n=20$~\cite{netmin}.
+
+\textbf{Settle opposite balances first.}
+An optimal partition can always include a pair of balances $+a$ and $-a$.
+If both are in one group, any nonempty remainder is a zero-sum group.
+If they are in different groups, merge the two remainders into one
+zero-sum group. That group and the pair preserve the group count.
+After settling $k$ such pairs directly, \texttt{exact2} needs to consider
+only $2^{n-2k}$ subsets, a reduction by a factor of $4^k$.
+
+Woodruff~\cite{woodruff2006} uses the same step before greedy settlement.
+With $r$ people left, each zero-sum group has at least three people, so
+\eqref{eq:optimum} gives a lower bound of $2r/3$ on the remaining payments.
+Greedy uses at most $r$. Adding the pair payments to both counts
+preserves the $3/2$ approximation guarantee for the full settlement.
+
 \begin{thebibliography}{99}
 \small
+\bibitem{netmin}
+arielb57. \emph{netmin}. Software and benchmarks.
+\url{https://github.com/arielb57/netmin}.
 \bibitem{bengio2020}
 Yoshua Bengio, Andrea Lodi, and Antoine Prouvost.
 \emph{Machine Learning for Combinatorial Optimization: a Methodological Tour d'Horizon}.
@@ -397,6 +459,11 @@ Guillaume Haeringer.
 \emph{Minimizing settlements}.
 Journal of Mathematical Economics, 106:102840, 2023.
 \url{https://doi.org/10.1016/j.jmateco.2023.102840}.
+\bibitem{hultberg1997}
+Tim H. Hultberg and Domingos M. Cardoso.
+\emph{The teacher assignment problem: A special case of the fixed charge transportation problem}.
+European Journal of Operational Research, 101(3):463--473, 1997.
+\url{https://doi.org/10.1016/S0377-2217(96)00082-3}.
 \bibitem{johnson1991}
 David S. Johnson, Cecilia R. Aragon, Lyle A. McGeoch, and Catherine Schevon.
 \emph{Optimization by Simulated Annealing: An Experimental Evaluation; Part II, Graph Coloring and Number Partitioning}.
@@ -407,11 +474,22 @@ S. Kirkpatrick, C.~D. Gelatt Jr., and M.~P. Vecchi.
 \emph{Optimization by Simulated Annealing}.
 Science, 220(4598):671--680, 1983.
 \url{https://doi.org/10.1126/science.220.4598.671}.
+\bibitem{lin2021}
+Guohui Lin and Weitian Tong.
+\emph{An improved approximation algorithm for the minimum common integer partition problem}.
+Information and Computation, 281:104784, 2021.
+\url{https://doi.org/10.1016/j.ic.2021.104784}.
 \bibitem{lourenco2001}
 Helena R. Louren\c{c}o, Olivier C. Martin, and Thomas St\"utzle.
 \emph{Iterated Local Search}.
 arXiv:math/0102188, 2001.
 \url{https://arxiv.org/abs/math/0102188}.
+\bibitem{lozano2016}
+M. Lozano, F.~J. Rodriguez, D. Peralta, and C. Garc\'ia-Mart\'inez.
+\emph{Randomized greedy multi-start algorithm for the minimum common integer partition problem}.
+Engineering Applications of Artificial Intelligence, 50:226--235, 2016.
+\url{https://doi.org/10.1016/j.engappai.2016.01.037}.
+Benchmark instances and executable: \url{https://sci2s.ugr.es/MCIP}.
 \bibitem{mingozzi2017}
 Aristide Mingozzi and Roberto Roberti.
 \emph{An Exact Algorithm for the Fixed Charge Transportation Problem Based on Matching Source and Sink Patterns}.
@@ -432,6 +510,11 @@ Csaba P\u{a}tca\c{s} and Attila Bartha.
 Acta Universitatis Sapientiae, Informatica, 11(2):142--158, 2019.
 \url{https://doi.org/10.2478/ausi-2019-0010}.
 Earlier preprint: arXiv:1402.6556 (2014).
+\bibitem{salome2017}
+Daan Salom\'e.
+\emph{Bank transaction minimization}.
+Bachelor's thesis, Eindhoven University of Technology, 2017.
+\url{https://research.tue.nl/p/en/studenttheses/bank-transaction-minimization}.
 \bibitem{shamos2001}
 Michael I. Shamos and Michael Trick.
 \emph{A Graph-Theoretic Model of Electronic Payments}.
@@ -442,6 +525,11 @@ spheniscine. \emph{F---Candy Redistribution: Solution in O(N * 2\^{}N)}.
 Official editorial, AtCoder Beginner Contest 432, 2025.
 Programming-contest exposition.
 \url{https://atcoder.jp/contests/abc432/editorial/14584?lang=en}.
+\bibitem{woodruff2006}
+David P. Woodruff.
+\emph{Better Approximations for the Minimum Common Integer Partition Problem}.
+APPROX-RANDOM, pp.~248--259, 2006.
+\url{https://doi.org/10.1007/11830924_24}.
 \bibitem{yao2017}
 Y.~Yao. \emph{Settling Debts Efficiently: Zero-Sum Set Packing}.
 Senior thesis, Harvard University, 2017.
