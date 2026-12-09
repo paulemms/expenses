@@ -49,10 +49,13 @@ def write_standard_test_markdown() -> Path:
         title = f"Case {_markdown_text(case_id)}"
         anchor = f"test-case-{position}"
         link_label = title.replace("[", r"\[").replace("]", r"\]")
-        index.append(f"- [{link_label}](#{anchor})")
+        index_entry = f"- [{link_label}](#{anchor})"
         lines.extend([f'<a name="{anchor}"></a>', "", f"## {title}", ""])
         if case_id in comments:
-            lines.extend([_markdown_text(comments[case_id]), ""])
+            comment = _markdown_text(comments[case_id])
+            index_entry += f" — {comment}"
+            lines.extend([comment, ""])
+        index.append(index_entry)
         lines.extend([
             "| Payer | Amount | Participants (in order) |",
             "| --- | ---: | --- |",
