@@ -1,5 +1,34 @@
 # Standard test problems
 
+## Case index
+
+- [Case 1](#test-case-1)
+- [Case 2](#test-case-2)
+- [Case 3](#test-case-3)
+- [Case 7](#test-case-4)
+- [Case 8](#test-case-5)
+- [Case 9](#test-case-6)
+- [Case 10](#test-case-7)
+- [Case 11](#test-case-8)
+- [Case 12](#test-case-9)
+- [Case 13](#test-case-10)
+- [Case 14](#test-case-11)
+- [Case 15](#test-case-12)
+- [Case 17](#test-case-13)
+- [Case repeated_expenses_same_people](#test-case-14)
+- [Case no_self_payments](#test-case-15)
+- [Case minimum_payments_for_cycle](#test-case-16)
+- [Case payer_outside_participants](#test-case-17)
+- [Case disjoint_participant_groups](#test-case-18)
+- [Case three_payers](#test-case-19)
+- [Case overlapping_participant_groups](#test-case-20)
+- [Case heuristic_counterexample](#test-case-21)
+- [Case greedy_counterexample](#test-case-22)
+- [Case greedy_counterexample_seven_people](#test-case-23)
+- [Case nineteen_active_balances](#test-case-24)
+
+<a name="test-case-1"></a>
+
 ## Case 1
 
 Two-person even split. The participant who did not pay reimburses half the expense.
@@ -20,6 +49,8 @@ Two-person even split. The participant who did not pay reimburses half the expen
 | Sender | Recipient | Amount |
 | --- | --- | ---: |
 | Bob | Alice | 500 |
+
+<a name="test-case-2"></a>
 
 ## Case 2
 
@@ -44,6 +75,8 @@ Three-person uneven split with one unit left over. Alice is first and takes the 
 | Bob | Alice | 333 |
 | Charlie | Alice | 333 |
 
+<a name="test-case-3"></a>
+
 ## Case 3
 
 Three-person even split. Each participant owes 100.
@@ -66,6 +99,8 @@ Three-person even split. Each participant owes 100.
 | --- | --- | ---: |
 | Bob | Alice | 100 |
 | Charlie | Alice | 100 |
+
+<a name="test-case-4"></a>
 
 ## Case 7
 
@@ -90,6 +125,8 @@ Three-person uneven split with two units left over. Alice and Bob each take one 
 | Bob | Alice | 667 |
 | Charlie | Alice | 666 |
 
+<a name="test-case-5"></a>
+
 ## Case 8
 
 A zero-value expense leaves no balances to settle.
@@ -107,6 +144,8 @@ A zero-value expense leaves no balances to settle.
 
 **Exact solution** — no payments required.
 
+<a name="test-case-6"></a>
+
 ## Case 9
 
 The payer is the only participant. The credit and debit cancel.
@@ -122,6 +161,8 @@ The payer is the only participant. The credit and debit cancel.
 | Alice | 0 |
 
 **Exact solution** — no payments required.
+
+<a name="test-case-7"></a>
 
 ## Case 10
 
@@ -150,6 +191,8 @@ Five-person even split. Four people each reimburse the payer 300.
 | Dave | Alice | 300 |
 | Eve | Alice | 300 |
 
+<a name="test-case-8"></a>
+
 ## Case 11
 
 First expense in a four-case cycle. Bob owes Alice 50 in this case.
@@ -170,6 +213,8 @@ First expense in a four-case cycle. Bob owes Alice 50 in this case.
 | Sender | Recipient | Amount |
 | --- | --- | ---: |
 | Bob | Alice | 50 |
+
+<a name="test-case-9"></a>
 
 ## Case 12
 
@@ -192,6 +237,8 @@ Second expense in the cycle. Charlie owes Bob 50 in this case.
 | --- | --- | ---: |
 | Charlie | Bob | 50 |
 
+<a name="test-case-10"></a>
+
 ## Case 13
 
 Third expense in the cycle. Dave owes Charlie 50 in this case.
@@ -213,6 +260,8 @@ Third expense in the cycle. Dave owes Charlie 50 in this case.
 | --- | --- | ---: |
 | Dave | Charlie | 50 |
 
+<a name="test-case-11"></a>
+
 ## Case 14
 
 Closes the cycle across cases. Alice owes Dave 50 because case IDs settle independently.
@@ -233,6 +282,8 @@ Closes the cycle across cases. Alice owes Dave 50 because case IDs settle indepe
 | Sender | Recipient | Amount |
 | --- | --- | ---: |
 | Alice | Dave | 50 |
+
+<a name="test-case-12"></a>
 
 ## Case 15
 
@@ -257,6 +308,8 @@ Unicode names in a three-person uneven split with two units left over.
 | Böb | Alice Müller | 667 |
 | Çarlie | Alice Müller | 666 |
 
+<a name="test-case-13"></a>
+
 ## Case 17
 
 Large integer amount. An expense of 1000000 splits into two shares of 500000.
@@ -278,6 +331,8 @@ Large integer amount. An expense of 1000000 splits into two shares of 500000.
 | --- | --- | ---: |
 | Bob | Alice | 500000 |
 
+<a name="test-case-14"></a>
+
 ## Case repeated_expenses_same_people
 
 Two people pay the same amount for the same group. Their net balances cancel.
@@ -295,6 +350,8 @@ Two people pay the same amount for the same group. Their net balances cancel.
 | Bob | 0 |
 
 **Exact solution** — no payments required.
+
+<a name="test-case-15"></a>
 
 ## Case no_self_payments
 
@@ -318,6 +375,8 @@ Two people pay different amounts for the same group. The remaining balance produ
 | --- | --- | ---: |
 | Bob | Alice | 50 |
 
+<a name="test-case-16"></a>
+
 ## Case minimum_payments_for_cycle
 
 Three equal expenses form a cycle. Every balance cancels and no payments are needed.
@@ -337,6 +396,8 @@ Three equal expenses form a cycle. Every balance cancels and no payments are nee
 | Charlie | 0 |
 
 **Exact solution** — no payments required.
+
+<a name="test-case-17"></a>
 
 ## Case payer_outside_participants
 
@@ -360,6 +421,8 @@ The payer does not share the expense. The two participants reimburse the full 10
 | --- | --- | ---: |
 | Alice | Dave | 50 |
 | Bob | Dave | 50 |
+
+<a name="test-case-18"></a>
 
 ## Case disjoint_participant_groups
 
@@ -386,6 +449,8 @@ Two disjoint groups share one case ID. Each group settles with one payment.
 | Bob | Alice | 50 |
 | Dave | Charlie | 50 |
 
+<a name="test-case-19"></a>
+
 ## Case three_payers
 
 Three payers share all expenses. Their credits and shares accumulate across rows, leaving Bob with a zero net balance.
@@ -409,6 +474,8 @@ Three payers share all expenses. Their credits and shares accumulate across rows
 | Sender | Recipient | Amount |
 | --- | --- | ---: |
 | Alice | Charlie | 51 |
+
+<a name="test-case-20"></a>
 
 ## Case overlapping_participant_groups
 
@@ -436,6 +503,8 @@ Multiple payers and overlapping participant lists produce a case with a three-pa
 | Charlie | Alice | 125 |
 | Dave | Alice | 50 |
 | Dave | Bob | 75 |
+
+<a name="test-case-21"></a>
 
 ## Case heuristic_counterexample
 
@@ -476,6 +545,8 @@ Smallest-group-first uses seven payments on this case. The exact minimum is six.
 | H | B | 1 |
 | H | E | 5 |
 
+<a name="test-case-22"></a>
+
 ## Case greedy_counterexample
 
 Largest-debt-to-largest-credit uses five payments on this case. The exact minimum is four.
@@ -508,6 +579,8 @@ Largest-debt-to-largest-credit uses five payments on this case. The exact minimu
 | E | A | 8 |
 | F | B | 4 |
 
+<a name="test-case-23"></a>
+
 ## Case greedy_counterexample_seven_people
 
 Greedy settles the opposite balances of 5 first. Among the five remaining people it sends 3 to A and leaves E owing two separate payments. Greedy uses five payments overall and the minimum is four.
@@ -538,6 +611,8 @@ Greedy settles the opposite balances of 5 first. Among the five remaining people
 | D | A | 2 |
 | E | A | 2 |
 | G | F | 5 |
+
+<a name="test-case-24"></a>
 
 ## Case nineteen_active_balances
 

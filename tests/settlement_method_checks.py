@@ -41,11 +41,16 @@ def _markdown_text(value):
 
 
 def write_standard_test_markdown() -> Path:
-    """Write the standard cases, comments, net balances, and saved solutions as Markdown."""
+    """Write an index and the standard cases with balances and saved solutions."""
     cases, solutions, comments = _read_standard_csv()
-    lines = ["# Standard test problems", ""]
-    for case_id, expenses in cases.items():
-        lines.extend([f"## Case {_markdown_text(case_id)}", ""])
+    index = ["# Standard test problems", "", "## Case index", ""]
+    lines = []
+    for position, (case_id, expenses) in enumerate(cases.items(), start=1):
+        title = f"Case {_markdown_text(case_id)}"
+        anchor = f"test-case-{position}"
+        link_label = title.replace("[", r"\[").replace("]", r"\]")
+        index.append(f"- [{link_label}](#{anchor})")
+        lines.extend([f'<a name="{anchor}"></a>', "", f"## {title}", ""])
         if case_id in comments:
             lines.extend([_markdown_text(comments[case_id]), ""])
         lines.extend([
@@ -90,7 +95,7 @@ def write_standard_test_markdown() -> Path:
         lines.append("")
 
     output = Path(__file__).parents[1] / "docs" / _STANDARD_CSV.with_suffix(".md").name
-    output.write_text("\n".join(lines), encoding="utf-8")
+    output.write_text("\n".join([*index, "", *lines]), encoding="utf-8")
     return output
 
 
