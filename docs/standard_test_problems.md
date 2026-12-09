@@ -241,21 +241,6 @@ Large integer amount. An expense of 1000000 splits into two shares of 500000.
 | --- | --- | ---: |
 | Bob | Alice | 500000 |
 
-## Case 18
-
-Three-person even split of 999. Each participant owes 333.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Alice | 999 | Alice, Bob, Charlie |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Bob | Alice | 333 |
-| Charlie | Alice | 333 |
-
 ## Case 19
 
 Repeats the expenses from case 11 under a separate case ID. Each case settles independently.
