@@ -2,6 +2,7 @@
 
 import csv
 import json
+import re
 from html import escape
 from pathlib import Path
 
@@ -52,9 +53,10 @@ def write_standard_test_markdown() -> Path:
         index_entry = f"- [{link_label}](#{anchor})"
         lines.extend([f'<a name="{anchor}"></a>', "", f"## {title}", ""])
         if case_id in comments:
-            comment = _markdown_text(comments[case_id])
-            index_entry += f" — {comment}"
-            lines.extend([comment, ""])
+            comment = comments[case_id]
+            first_sentence = re.split(r"(?<=[.!?])\s+", comment, maxsplit=1)[0]
+            index_entry += f" — {_markdown_text(first_sentence)}"
+            lines.extend([_markdown_text(comment), ""])
         index.append(index_entry)
         lines.extend([
             "| Payer | Amount | Participants (in order) |",

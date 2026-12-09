@@ -2,30 +2,30 @@
 
 ## Case index
 
-- [Case 1](#test-case-1) — Two-person even split. The participant who did not pay reimburses half the expense.
-- [Case 2](#test-case-2) — Three-person uneven split with one unit left over. Alice is first and takes the extra unit.
-- [Case 3](#test-case-3) — Three-person even split. Each participant owes 100.
-- [Case 7](#test-case-4) — Three-person uneven split with two units left over. Alice and Bob each take one extra.
+- [Case 1](#test-case-1) — Two-person even split.
+- [Case 2](#test-case-2) — Three-person uneven split with one unit left over.
+- [Case 3](#test-case-3) — Three-person even split.
+- [Case 7](#test-case-4) — Three-person uneven split with two units left over.
 - [Case 8](#test-case-5) — A zero-value expense leaves no balances to settle.
-- [Case 9](#test-case-6) — The payer is the only participant. The credit and debit cancel.
-- [Case 10](#test-case-7) — Five-person even split. Four people each reimburse the payer 300.
-- [Case 11](#test-case-8) — First expense in a four-case cycle. Bob owes Alice 50 in this case.
-- [Case 12](#test-case-9) — Second expense in the cycle. Charlie owes Bob 50 in this case.
-- [Case 13](#test-case-10) — Third expense in the cycle. Dave owes Charlie 50 in this case.
-- [Case 14](#test-case-11) — Closes the cycle across cases. Alice owes Dave 50 because case IDs settle independently.
+- [Case 9](#test-case-6) — The payer is the only participant.
+- [Case 10](#test-case-7) — Five-person even split.
+- [Case 11](#test-case-8) — First expense in a four-case cycle.
+- [Case 12](#test-case-9) — Second expense in the cycle.
+- [Case 13](#test-case-10) — Third expense in the cycle.
+- [Case 14](#test-case-11) — Closes the cycle across cases.
 - [Case 15](#test-case-12) — Unicode names in a three-person uneven split with two units left over.
-- [Case 17](#test-case-13) — Large integer amount. An expense of 1000000 splits into two shares of 500000.
-- [Case repeated_expenses_same_people](#test-case-14) — Two people pay the same amount for the same group. Their net balances cancel.
-- [Case no_self_payments](#test-case-15) — Two people pay different amounts for the same group. The remaining balance produces one payment between them.
-- [Case minimum_payments_for_cycle](#test-case-16) — Three equal expenses form a cycle. Every balance cancels and no payments are needed.
-- [Case payer_outside_participants](#test-case-17) — The payer does not share the expense. The two participants reimburse the full 100.
-- [Case disjoint_participant_groups](#test-case-18) — Two disjoint groups share one case ID. Each group settles with one payment.
-- [Case three_payers](#test-case-19) — Three payers share all expenses. Their credits and shares accumulate across rows, leaving Bob with a zero net balance.
+- [Case 17](#test-case-13) — Large integer amount.
+- [Case repeated_expenses_same_people](#test-case-14) — Two people pay the same amount for the same group.
+- [Case no_self_payments](#test-case-15) — Two people pay different amounts for the same group.
+- [Case minimum_payments_for_cycle](#test-case-16) — Three equal expenses form a cycle.
+- [Case payer_outside_participants](#test-case-17) — The payer does not share the expense.
+- [Case disjoint_participant_groups](#test-case-18) — Two disjoint groups share one case ID.
+- [Case three_payers](#test-case-19) — Three payers share all expenses.
 - [Case overlapping_participant_groups](#test-case-20) — Multiple payers and overlapping participant lists produce a case with a three-payment optimum.
-- [Case heuristic_counterexample](#test-case-21) — Smallest-group-first uses seven payments on this case. The exact minimum is six.
-- [Case greedy_counterexample](#test-case-22) — Largest-debt-to-largest-credit uses five payments on this case. The exact minimum is four.
-- [Case greedy_counterexample_seven_people](#test-case-23) — Greedy settles the opposite balances of 5 first. Among the five remaining people it sends 3 to A and leaves E owing two separate payments. Greedy uses five payments overall and the minimum is four.
-- [Case nineteen_active_balances](#test-case-24) — Nineteen non-zero balances trigger the default auto fallback to greedy. The exact minimum is ten payments.
+- [Case heuristic_counterexample](#test-case-21) — Smallest-group-first uses seven payments on this case.
+- [Case greedy_counterexample](#test-case-22) — Largest-debt-to-largest-credit uses five payments on this case.
+- [Case greedy_counterexample_seven_people](#test-case-23) — Greedy settles the opposite balances of 5 first.
+- [Case nineteen_active_balances](#test-case-24) — Nineteen non-zero balances trigger the default auto fallback to greedy.
 
 <a name="test-case-1"></a>
 
