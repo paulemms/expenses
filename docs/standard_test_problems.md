@@ -8,6 +8,13 @@ Two-person even split. The participant who did not pay reimburses half the expen
 | --- | ---: | --- |
 | Alice | 1000 | Alice, Bob |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +500 |
+| Bob | -500 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -21,6 +28,14 @@ Three-person uneven split with one unit left over. Alice is first and takes the 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 1000 | Alice, Bob, Charlie |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +666 |
+| Bob | -333 |
+| Charlie | -333 |
 
 **Exact solution (2 payments)**
 
@@ -37,6 +52,14 @@ Three-person even split. Each participant owes 100.
 | --- | ---: | --- |
 | Alice | 300 | Alice, Bob, Charlie |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +200 |
+| Bob | -100 |
+| Charlie | -100 |
+
 **Exact solution (2 payments)**
 
 | Sender | Recipient | Amount |
@@ -51,6 +74,14 @@ Three-person uneven split with two units left over. Alice and Bob each take one 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 2000 | Alice, Bob, Charlie |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +1333 |
+| Bob | -667 |
+| Charlie | -666 |
 
 **Exact solution (2 payments)**
 
@@ -67,6 +98,13 @@ A zero-value expense leaves no balances to settle.
 | --- | ---: | --- |
 | Alice | 0 | Alice, Bob |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | 0 |
+| Bob | 0 |
+
 **Exact solution** — no payments required.
 
 ## Case 9
@@ -77,6 +115,12 @@ The payer is the only participant. The credit and debit cancel.
 | --- | ---: | --- |
 | Alice | 100 | Alice |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | 0 |
+
 **Exact solution** — no payments required.
 
 ## Case 10
@@ -86,6 +130,16 @@ Five-person even split. Four people each reimburse the payer 300.
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 1500 | Alice, Bob, Charlie, Dave, Eve |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +1200 |
+| Bob | -300 |
+| Charlie | -300 |
+| Dave | -300 |
+| Eve | -300 |
 
 **Exact solution (4 payments)**
 
@@ -104,6 +158,13 @@ First expense in a four-case cycle. Bob owes Alice 50 in this case.
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +50 |
+| Bob | -50 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -117,6 +178,13 @@ Second expense in the cycle. Charlie owes Bob 50 in this case.
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Bob | 100 | Bob, Charlie |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Bob | +50 |
+| Charlie | -50 |
 
 **Exact solution (1 payment)**
 
@@ -132,6 +200,13 @@ Third expense in the cycle. Dave owes Charlie 50 in this case.
 | --- | ---: | --- |
 | Charlie | 100 | Charlie, Dave |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Charlie | +50 |
+| Dave | -50 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -146,6 +221,13 @@ Closes the cycle across cases. Alice owes Dave 50 because case IDs settle indepe
 | --- | ---: | --- |
 | Dave | 100 | Dave, Alice |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Dave | +50 |
+| Alice | -50 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -159,6 +241,14 @@ Unicode names in a three-person uneven split with two units left over.
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice Müller | 2000 | Alice Müller, Böb, Çarlie |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice Müller | +1333 |
+| Böb | -667 |
+| Çarlie | -666 |
 
 **Exact solution (2 payments)**
 
@@ -175,6 +265,13 @@ Large integer amount. An expense of 1000000 splits into two shares of 500000.
 | --- | ---: | --- |
 | Alice | 1000000 | Alice, Bob |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +500000 |
+| Bob | -500000 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -190,6 +287,13 @@ Two people pay the same amount for the same group. Their net balances cancel.
 | Alice | 100 | Alice, Bob |
 | Bob | 100 | Alice, Bob |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | 0 |
+| Bob | 0 |
+
 **Exact solution** — no payments required.
 
 ## Case no_self_payments
@@ -200,6 +304,13 @@ Two people pay different amounts for the same group. The remaining balance produ
 | --- | ---: | --- |
 | Alice | 200 | Alice, Bob |
 | Bob | 100 | Alice, Bob |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +50 |
+| Bob | -50 |
 
 **Exact solution (1 payment)**
 
@@ -217,6 +328,14 @@ Three equal expenses form a cycle. Every balance cancels and no payments are nee
 | Bob | 100 | Bob, Charlie |
 | Charlie | 100 | Charlie, Alice |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | 0 |
+| Bob | 0 |
+| Charlie | 0 |
+
 **Exact solution** — no payments required.
 
 ## Case payer_outside_participants
@@ -226,6 +345,14 @@ The payer does not share the expense. The two participants reimburse the full 10
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Dave | 100 | Alice, Bob |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Dave | +100 |
+| Alice | -50 |
+| Bob | -50 |
 
 **Exact solution (2 payments)**
 
@@ -242,6 +369,15 @@ Two disjoint groups share one case ID. Each group settles with one payment.
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
 | Charlie | 100 | Charlie, Dave |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +50 |
+| Bob | -50 |
+| Charlie | +50 |
+| Dave | -50 |
 
 **Exact solution (2 payments)**
 
@@ -260,6 +396,14 @@ Three payers share all expenses. Their credits and shares accumulate across rows
 | Bob | 150 | Alice, Bob, Charlie |
 | Charlie | 200 | Alice, Bob, Charlie |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | -51 |
+| Bob | 0 |
+| Charlie | +51 |
+
 **Exact solution (1 payment)**
 
 | Sender | Recipient | Amount |
@@ -275,6 +419,15 @@ Multiple payers and overlapping participant lists produce a case with a three-pa
 | Alice | 500 | Alice, Bob, Charlie, Dave |
 | Bob | 300 | Alice, Bob, Charlie |
 | Charlie | 200 | Alice, Charlie |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| Alice | +175 |
+| Bob | +75 |
+| Charlie | -125 |
+| Dave | -125 |
 
 **Exact solution (3 payments)**
 
@@ -297,6 +450,20 @@ Smallest-group-first uses seven payments on this case. The exact minimum is six.
 | I | 24 | I, D |
 | I | 10 | I, F |
 | I | 8 | I, H |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| A | +4 |
+| C | -9 |
+| E | +5 |
+| B | +1 |
+| F | -6 |
+| G | +2 |
+| H | -6 |
+| I | +21 |
+| D | -12 |
 
 **Exact solution (6 payments)**
 
@@ -321,6 +488,17 @@ Largest-debt-to-largest-credit uses five payments on this case. The exact minimu
 | C | 2 | E |
 | C | 4 | F |
 
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| A | +8 |
+| D | -9 |
+| B | +7 |
+| E | -8 |
+| C | +6 |
+| F | -4 |
+
 **Exact solution (4 payments)**
 
 | Sender | Recipient | Amount |
@@ -339,6 +517,18 @@ Greedy settles the opposite balances of 5 first. Among the five remaining people
 | A | 4 | D, E |
 | B | 3 | C |
 | F | 5 | G |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| A | +4 |
+| D | -2 |
+| E | -2 |
+| B | +3 |
+| C | -3 |
+| F | +5 |
+| G | -5 |
 
 **Exact solution (4 payments)**
 
@@ -364,6 +554,30 @@ Nineteen non-zero balances trigger the default auto fallback to greedy. The exac
 | P12 | 2 | P12, P13 |
 | P14 | 2 | P14, P15 |
 | P16 | 4 | P16, P17, P18 |
+
+**Net balances**
+
+| Person | Net balance |
+| --- | ---: |
+| P0 | +1 |
+| P1 | -1 |
+| P2 | +1 |
+| P3 | -1 |
+| P4 | +1 |
+| P5 | -1 |
+| P6 | +1 |
+| P7 | -1 |
+| P8 | +1 |
+| P9 | -1 |
+| P10 | +1 |
+| P11 | -1 |
+| P12 | +1 |
+| P13 | -1 |
+| P14 | +1 |
+| P15 | -1 |
+| P16 | +2 |
+| P17 | -1 |
+| P18 | -1 |
 
 **Exact solution (10 payments)**
 

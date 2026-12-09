@@ -41,7 +41,7 @@ def _markdown_text(value):
 
 
 def write_standard_test_markdown() -> Path:
-    """Write the standard CSV cases, comments, and saved solutions as Markdown."""
+    """Write the standard cases, comments, net balances, and saved solutions as Markdown."""
     cases, solutions, comments = _read_standard_csv()
     lines = ["# Standard test problems", ""]
     for case_id, expenses in cases.items():
@@ -56,6 +56,17 @@ def write_standard_test_markdown() -> Path:
             payer = _markdown_text(expense["payer"])
             participants = _markdown_text(", ".join(expense["participants"]))
             lines.append(f"| {payer} | {expense['amount']} | {participants} |")
+
+        lines.extend([
+            "",
+            "**Net balances**",
+            "",
+            "| Person | Net balance |",
+            "| --- | ---: |",
+        ])
+        for person, balance in net_balances(expenses).items():
+            amount = f"{balance:+d}" if balance else "0"
+            lines.append(f"| {_markdown_text(person)} | {amount} |")
         lines.append("")
 
         if case_id not in solutions:
