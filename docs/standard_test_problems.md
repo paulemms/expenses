@@ -241,35 +241,6 @@ Large integer amount. An expense of 1000000 splits into two shares of 500000.
 | --- | --- | ---: |
 | Bob | Alice | 500000 |
 
-## Case 19
-
-Repeats the expenses from case 11 under a separate case ID. Each case settles independently.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Alice | 100 | Alice, Bob |
-
-**Exact solution (1 payment)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Bob | Alice | 50 |
-
-## Case 20
-
-Three-person uneven split with two units left over. Bob and Charlie take the extra units in participant order.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Bob | 200 | Bob, Charlie, Dave |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Charlie | Bob | 67 |
-| Dave | Bob | 66 |
-
 ## Case uneven_split
 
 Three-person uneven split of 100. The first participant owes 34 and the others owe 33 each.

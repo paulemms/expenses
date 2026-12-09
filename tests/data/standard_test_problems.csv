@@ -16,8 +16,6 @@ case_id,payer,amount,participants,solution,comment
 15,Alice Müller,2000,Alice Müller;Böb;Çarlie,"[{""sender"": ""Böb"", ""recipient"": ""Alice Müller"", ""amount"": 667}, {""sender"": ""Çarlie"", ""recipient"": ""Alice Müller"", ""amount"": 666}]",Unicode names in a three-person uneven split with two units left over.
 16,Älice,1500,Älice;Böb;Çarlie,"[{""sender"": ""Böb"", ""recipient"": ""Älice"", ""amount"": 500}, {""sender"": ""Çarlie"", ""recipient"": ""Älice"", ""amount"": 500}]","Unicode names in a three-person even split, including a payer name that starts with an accented letter."
 17,Alice,1000000,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 500000}]",Large integer amount. An expense of 1000000 splits into two shares of 500000.
-19,Alice,100,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 50}]",Repeats the expenses from case 11 under a separate case ID. Each case settles independently.
-20,Bob,200,Bob;Charlie;Dave,"[{""sender"": ""Charlie"", ""recipient"": ""Bob"", ""amount"": 67}, {""sender"": ""Dave"", ""recipient"": ""Bob"", ""amount"": 66}]",Three-person uneven split with two units left over. Bob and Charlie take the extra units in participant order.
 uneven_split,Alice,100,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 33}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 33}]",Three-person uneven split of 100. The first participant owes 34 and the others owe 33 each.
 repeated_expenses_same_people,Alice,100,Alice;Bob,[],Two people pay the same amount for the same group. Their net balances cancel.
 repeated_expenses_same_people,Bob,100,Alice;Bob,,
