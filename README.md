@@ -75,27 +75,3 @@ Function `settle_expenses(expenses, method)` selects the algorithm through its `
 ```bash
 python -m unittest discover -v
 ```
-
-## References
-
-- Yoshua Bengio, Andrea Lodi, and Antoine Prouvost, [Machine Learning for Combinatorial Optimization: a Methodological Tour d’Horizon](https://arxiv.org/abs/1811.06128v2), arXiv:1811.06128v2 (2020).
-- K. T. Chung, C. K. M. Lee, and Y. P. Tsang, [Neural combinatorial optimization with reinforcement learning in industrial engineering: a survey](https://doi.org/10.1007/s10462-024-11045-1), *Artificial Intelligence Review*, 58, 130 (2025).
-- Hanjun Dai, Elias B. Khalil, Yuyu Zhang, Bistra Dilkina, and Le Song, [Learning Combinatorial Optimization Algorithms over Graphs](https://arxiv.org/abs/1704.01665v4), NIPS 2017 (arXiv revision 2018).
-- Guillaume Fertin, Oscar Fontaine, Géraldine Jean, and Stéphane Vialette, [The Maximum Zero-Sum Partition problem](https://doi.org/10.1016/j.tcs.2024.114811), *Theoretical Computer Science*, 1019, 114811 (2024).
-- Guillaume Haeringer, [Minimizing settlements](https://doi.org/10.1016/j.jmateco.2023.102840), *Journal of Mathematical Economics*, 106, 102840 (2023). Studies the minimum-transfer objective through a buyer–seller transportation model. Connects minimum transfers to maximizing balanced connected components, gives an `n − 1` settlement construction, and establishes computational hardness. Closely matches the zero-sum-group explanation used here.
-- Csaba Pătcaș, [On the debts’ clearing problem](https://www.cs.ubbcluj.ro/~studia-i/contents/2009-2/10-Patcas.pdf), *Studia Universitatis Babeș-Bolyai, Informatica*, 54(2), 109–120 (2009). Develops an exact dynamic-programming solution with exponential time and Θ(2^n) space. Provides context for `exact1`, although its formulation differs from this implementation.
-- Csaba Pătcaș, [The debts’ clearing problem: a new approach](https://arxiv.org/abs/1111.3663), *Acta Universitatis Sapientiae, Informatica*, 3(2), 192–204 (2011). Extends the problem to changing debt graphs and develops an improved algorithm for the static problem. Useful for comparing alternative exact methods and considering future extensions.
-- Csaba Pătcaș and Attila Bartha, [Evolutionary solving of the debts’ clearing problem](https://acta.sapientia.ro/content/docs/evolutionary-solving-of-the-debts-cleari.pdf) (2019).
-- Michael I. Shamos and Michael Trick, [A Graph-Theoretic Model of Electronic Payments](https://euro.ecom.cmu.edu/people/faculty/mshamos/epay6.pdf) (2001 draft). Gives a graph-based treatment of settlement, a constructive method requiring at most `n − 1` payments, and an NP-completeness proof for minimizing payments. Provides foundational background.
-- Yuanfan Yao, [Settling Debts Efficiently: Zero-Sum Set Packing](https://nrs.harvard.edu/urn-3:HUL.InstRepos:38811480), senior thesis, Harvard University (2017).
-
-## Related work
-
-These papers cover stochastic search methods for combinatorial optimisation and practical clearing procedures for invoice networks. Their methods and objectives would need to be adapted and evaluated for minimum-payment settlement.
-
-- Peplluis de la Rosa Esteva and Sai Srikanth Madugula, [Multilateral Clearing on Invoice Graphs: Path Enabled Compensation Versus Cycle Restricted Netting](https://arxiv.org/abs/2606.26126), arXiv preprint (June 2026). Compares deterministic clearing procedures on real invoice networks, using local three-party reductions that preserve net positions. Focuses on reducing outstanding obligations rather than guaranteeing the fewest payments.
-- Peplluis Esteva de la Rosa and Sai Srikanth Madugula, [Atomic Common-Day Invoice Clearing under Causal Daily Scheduling: Path-Enabled and Bounded-Cycle Policies](https://arxiv.org/abs/2608.23060), arXiv preprint (August 2026). Extends clearing to invoices with dates and execution constraints. Compares practical policies and distinguishes their benefits from global optimality.
-- Thomas A. Feo and Mauricio G. C. Resende, [Greedy Randomized Adaptive Search Procedures](https://mauricio.resende.info/doc/gtut.pdf), *Journal of Global Optimization*, 6 (1995). Introduces GRASP: repeated randomised greedy construction followed by local improvement.
-- David S. Johnson, Cecilia R. Aragon, Lyle A. McGeoch, and Catherine Schevon, [Optimization by Simulated Annealing: An Experimental Evaluation; Part II, Graph Coloring and Number Partitioning](https://doi.org/10.1287/opre.39.3.378), *Operations Research*, 39(3), 378–406 (1991). Compares simulated annealing with other heuristics, including repeated local search, on related optimisation problems.
-- S. Kirkpatrick, C. D. Gelatt Jr., and M. P. Vecchi, [Optimization by Simulated Annealing](https://doi.org/10.1126/science.220.4598.671), *Science*, 220(4598), 671–680 (1983). Introduces simulated annealing for optimisation, using probabilistic acceptance of worse solutions to escape local optima.
-- Helena R. Lourenço, Olivier C. Martin, and Thomas Stützle, [Iterated Local Search](https://arxiv.org/abs/math/0102188), arXiv:math/0102188 (2001 preprint). Surveys methods that repeatedly perturb a solution and apply local improvement.
