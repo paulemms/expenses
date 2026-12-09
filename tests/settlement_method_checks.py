@@ -14,19 +14,23 @@ _STANDARD_CSV = Path(__file__).with_name("data") / "standard_test_problems.csv"
 def _read_standard_csv():
     cases = parse_csv(str(_STANDARD_CSV))
     solutions = {}
+    comments = {}
     with _STANDARD_CSV.open(encoding="utf-8", newline="") as source:
         for row in csv.DictReader(source):
+            case_id = row["case_id"].strip()
+            comment = row.get("comment", "").strip()
+            if comment:
+                comments[case_id] = comment
             if row["solution"].strip():
-                case_id = row["case_id"].strip()
                 if case_id in solutions:
                     raise ValueError(f"Multiple saved solutions for case {case_id!r}")
                 solutions[case_id] = json.loads(row["solution"])
-    return cases, solutions
+    return cases, solutions, comments
 
 
 def load_standard_csv_cases(test):
     """Load the expenses and saved minimum payment count for each case."""
-    cases, solutions = _read_standard_csv()
+    cases, solutions, _ = _read_standard_csv()
     test.assertTrue(cases)
     test.assertCountEqual(cases.keys(), solutions.keys())
     return cases, {case_id: len(payments) for case_id, payments in solutions.items()}
@@ -37,13 +41,14 @@ def _markdown_text(value):
 
 
 def write_standard_test_markdown() -> Path:
-    """Write the standard CSV cases and their saved solutions to docs as Markdown."""
-    cases, solutions = _read_standard_csv()
+    """Write the standard CSV cases, comments, and saved solutions as Markdown."""
+    cases, solutions, comments = _read_standard_csv()
     lines = ["# Standard test problems", ""]
     for case_id, expenses in cases.items():
+        lines.extend([f"## Case {_markdown_text(case_id)}", ""])
+        if case_id in comments:
+            lines.extend([_markdown_text(comments[case_id]), ""])
         lines.extend([
-            f"## Case {_markdown_text(case_id)}",
-            "",
             "| Payer | Amount | Participants (in order) |",
             "| --- | ---: | --- |",
         ])

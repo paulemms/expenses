@@ -2,6 +2,8 @@
 
 ## Case 1
 
+Two-person even split. The participant who did not pay reimburses half the expense.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 1000 | Alice, Bob |
@@ -13,6 +15,8 @@
 | Bob | Alice | 500 |
 
 ## Case 2
+
+Three-person uneven split with one unit left over. Alice is first and takes the extra unit.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -27,6 +31,8 @@
 
 ## Case 3
 
+Three-person even split. Each participant owes 100.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 300 | Alice, Bob, Charlie |
@@ -39,6 +45,8 @@
 | Charlie | Alice | 100 |
 
 ## Case 4
+
+Four-person even split. Three people each reimburse the payer 25.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -54,6 +62,8 @@
 
 ## Case 5
 
+Two-person even split with Bob as the payer. Charlie owes Bob 250.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Bob | 500 | Bob, Charlie |
@@ -65,6 +75,8 @@
 | Charlie | Bob | 250 |
 
 ## Case 6
+
+Three-person even split with Charlie as the payer. Dave and Eve each owe Charlie 250.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -79,6 +91,8 @@
 
 ## Case 7
 
+Three-person uneven split with two units left over. Alice and Bob each take one extra.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 2000 | Alice, Bob, Charlie |
@@ -92,6 +106,8 @@
 
 ## Case 8
 
+A zero-value expense leaves no balances to settle.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 0 | Alice, Bob |
@@ -100,6 +116,8 @@
 
 ## Case 9
 
+The payer is the only participant. The credit and debit cancel.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice |
@@ -107,6 +125,8 @@
 **Exact solution** — no payments required.
 
 ## Case 10
+
+Five-person even split. Four people each reimburse the payer 300.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -123,6 +143,8 @@
 
 ## Case 11
 
+First expense in a four-case cycle. Bob owes Alice 50 in this case.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
@@ -134,6 +156,8 @@
 | Bob | Alice | 50 |
 
 ## Case 12
+
+Second expense in the cycle. Charlie owes Bob 50 in this case.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -147,6 +171,8 @@
 
 ## Case 13
 
+Third expense in the cycle. Dave owes Charlie 50 in this case.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Charlie | 100 | Charlie, Dave |
@@ -159,6 +185,8 @@
 
 ## Case 14
 
+Closes the cycle across cases. Alice owes Dave 50 because case IDs settle independently.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Dave | 100 | Dave, Alice |
@@ -170,6 +198,8 @@
 | Alice | Dave | 50 |
 
 ## Case 15
+
+Unicode names in a three-person uneven split with two units left over.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -184,6 +214,8 @@
 
 ## Case 16
 
+Unicode names in a three-person even split, including a payer name that starts with an accented letter.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Älice | 1500 | Älice, Böb, Çarlie |
@@ -197,6 +229,8 @@
 
 ## Case 17
 
+Large integer amount. An expense of 1000000 splits into two shares of 500000.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 1000000 | Alice, Bob |
@@ -208,6 +242,8 @@
 | Bob | Alice | 500000 |
 
 ## Case 18
+
+Three-person even split of 999. Each participant owes 333.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -222,6 +258,8 @@
 
 ## Case 19
 
+Repeats the expenses from case 11 under a separate case ID. Each case settles independently.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
@@ -233,6 +271,8 @@
 | Bob | Alice | 50 |
 
 ## Case 20
+
+Three-person uneven split with two units left over. Bob and Charlie take the extra units in participant order.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -247,6 +287,8 @@
 
 ## Case uneven_split
 
+Three-person uneven split of 100. The first participant owes 34 and the others owe 33 each.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob, Charlie |
@@ -260,6 +302,8 @@
 
 ## Case repeated_expenses_same_people
 
+Two people pay the same amount for the same group. Their net balances cancel.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
@@ -268,6 +312,8 @@
 **Exact solution** — no payments required.
 
 ## Case no_self_payments
+
+Two people pay different amounts for the same group. The remaining balance produces one payment between them.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -282,6 +328,8 @@
 
 ## Case minimum_payments_for_cycle
 
+Three equal expenses form a cycle. Every balance cancels and no payments are needed.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob |
@@ -291,6 +339,8 @@
 **Exact solution** — no payments required.
 
 ## Case unicode_names
+
+Unicode names are preserved in expenses and payments. The split of 200 allocates two extra units in participant order.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -305,6 +355,8 @@
 
 ## Case payer_outside_participants
 
+The payer does not share the expense. The two participants reimburse the full 100.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Dave | 100 | Alice, Bob |
@@ -317,6 +369,8 @@
 | Bob | Dave | 50 |
 
 ## Case disjoint_participant_groups
+
+Two disjoint groups share one case ID. Each group settles with one payment.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -332,6 +386,8 @@
 
 ## Case three_payers
 
+Three payers share all expenses. Their credits and shares accumulate across rows, leaving Bob with a zero net balance.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | Alice | 100 | Alice, Bob, Charlie |
@@ -345,6 +401,8 @@
 | Alice | Charlie | 51 |
 
 ## Case overlapping_participant_groups
+
+Multiple payers and overlapping participant lists produce a case with a three-payment optimum.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -361,6 +419,8 @@
 | Dave | Bob | 75 |
 
 ## Case heuristic_counterexample
+
+Smallest-group-first uses seven payments on this case. The exact minimum is six.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
@@ -385,6 +445,8 @@
 
 ## Case greedy_counterexample
 
+Largest-debt-to-largest-credit uses five payments on this case. The exact minimum is four.
+
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
 | A | 8 | D |
@@ -403,6 +465,8 @@
 | F | B | 4 |
 
 ## Case nineteen_active_balances
+
+Nineteen non-zero balances trigger the default auto fallback to greedy. The exact minimum is ten payments.
 
 | Payer | Amount | Participants (in order) |
 | --- | ---: | --- |
