@@ -44,51 +44,6 @@ Three-person even split. Each participant owes 100.
 | Bob | Alice | 100 |
 | Charlie | Alice | 100 |
 
-## Case 4
-
-Four-person even split. Three people each reimburse the payer 25.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Alice | 100 | Alice, Bob, Charlie, Dave |
-
-**Exact solution (3 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Bob | Alice | 25 |
-| Charlie | Alice | 25 |
-| Dave | Alice | 25 |
-
-## Case 5
-
-Two-person even split with Bob as the payer. Charlie owes Bob 250.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Bob | 500 | Bob, Charlie |
-
-**Exact solution (1 payment)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Charlie | Bob | 250 |
-
-## Case 6
-
-Three-person even split with Charlie as the payer. Dave and Eve each owe Charlie 250.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Charlie | 750 | Charlie, Dave, Eve |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Dave | Charlie | 250 |
-| Eve | Charlie | 250 |
-
 ## Case 7
 
 Three-person uneven split with two units left over. Alice and Bob each take one extra.
@@ -212,21 +167,6 @@ Unicode names in a three-person uneven split with two units left over.
 | Böb | Alice Müller | 667 |
 | Çarlie | Alice Müller | 666 |
 
-## Case 16
-
-Unicode names in a three-person even split, including a payer name that starts with an accented letter.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Älice | 1500 | Älice, Böb, Çarlie |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Böb | Älice | 500 |
-| Çarlie | Älice | 500 |
-
 ## Case 17
 
 Large integer amount. An expense of 1000000 splits into two shares of 500000.
@@ -240,21 +180,6 @@ Large integer amount. An expense of 1000000 splits into two shares of 500000.
 | Sender | Recipient | Amount |
 | --- | --- | ---: |
 | Bob | Alice | 500000 |
-
-## Case uneven_split
-
-Three-person uneven split of 100. The first participant owes 34 and the others owe 33 each.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Alice | 100 | Alice, Bob, Charlie |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Bob | Alice | 33 |
-| Charlie | Alice | 33 |
 
 ## Case repeated_expenses_same_people
 
@@ -293,21 +218,6 @@ Three equal expenses form a cycle. Every balance cancels and no payments are nee
 | Charlie | 100 | Charlie, Alice |
 
 **Exact solution** — no payments required.
-
-## Case unicode_names
-
-Unicode names are preserved in expenses and payments. The split of 200 allocates two extra units in participant order.
-
-| Payer | Amount | Participants (in order) |
-| --- | ---: | --- |
-| Alice Müller | 200 | Alice Müller, Böb, Çarlie |
-
-**Exact solution (2 payments)**
-
-| Sender | Recipient | Amount |
-| --- | --- | ---: |
-| Böb | Alice Müller | 67 |
-| Çarlie | Alice Müller | 66 |
 
 ## Case payer_outside_participants
 
