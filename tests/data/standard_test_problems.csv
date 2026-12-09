@@ -1,0 +1,60 @@
+case_id,payer,amount,participants,solution
+1,Alice,1000,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 500}]"
+2,Alice,1000,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 333}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 333}]"
+3,Alice,300,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 100}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 100}]"
+4,Alice,100,Alice;Bob;Charlie;Dave,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 25}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 25}, {""sender"": ""Dave"", ""recipient"": ""Alice"", ""amount"": 25}]"
+5,Bob,500,Bob;Charlie,"[{""sender"": ""Charlie"", ""recipient"": ""Bob"", ""amount"": 250}]"
+6,Charlie,750,Charlie;Dave;Eve,"[{""sender"": ""Dave"", ""recipient"": ""Charlie"", ""amount"": 250}, {""sender"": ""Eve"", ""recipient"": ""Charlie"", ""amount"": 250}]"
+7,Alice,2000,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 667}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 666}]"
+8,Alice,0,Alice;Bob,[]
+9,Alice,100,Alice,[]
+10,Alice,1500,Alice;Bob;Charlie;Dave;Eve,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 300}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 300}, {""sender"": ""Dave"", ""recipient"": ""Alice"", ""amount"": 300}, {""sender"": ""Eve"", ""recipient"": ""Alice"", ""amount"": 300}]"
+11,Alice,100,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 50}]"
+12,Bob,100,Bob;Charlie,"[{""sender"": ""Charlie"", ""recipient"": ""Bob"", ""amount"": 50}]"
+13,Charlie,100,Charlie;Dave,"[{""sender"": ""Dave"", ""recipient"": ""Charlie"", ""amount"": 50}]"
+14,Dave,100,Dave;Alice,"[{""sender"": ""Alice"", ""recipient"": ""Dave"", ""amount"": 50}]"
+15,Alice Müller,2000,Alice Müller;Böb;Çarlie,"[{""sender"": ""Böb"", ""recipient"": ""Alice Müller"", ""amount"": 667}, {""sender"": ""Çarlie"", ""recipient"": ""Alice Müller"", ""amount"": 666}]"
+16,Älice,1500,Älice;Böb;Çarlie,"[{""sender"": ""Böb"", ""recipient"": ""Älice"", ""amount"": 500}, {""sender"": ""Çarlie"", ""recipient"": ""Älice"", ""amount"": 500}]"
+17,Alice,1000000,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 500000}]"
+18,Alice,999,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 333}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 333}]"
+19,Alice,100,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 50}]"
+20,Bob,200,Bob;Charlie;Dave,"[{""sender"": ""Charlie"", ""recipient"": ""Bob"", ""amount"": 67}, {""sender"": ""Dave"", ""recipient"": ""Bob"", ""amount"": 66}]"
+uneven_split,Alice,100,Alice;Bob;Charlie,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 33}, {""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 33}]"
+repeated_expenses_same_people,Alice,100,Alice;Bob,[]
+repeated_expenses_same_people,Bob,100,Alice;Bob,
+no_self_payments,Alice,200,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 50}]"
+no_self_payments,Bob,100,Alice;Bob,
+minimum_payments_for_cycle,Alice,100,Alice;Bob,[]
+minimum_payments_for_cycle,Bob,100,Bob;Charlie,
+minimum_payments_for_cycle,Charlie,100,Charlie;Alice,
+unicode_names,Alice Müller,200,Alice Müller;Böb;Çarlie,"[{""sender"": ""Böb"", ""recipient"": ""Alice Müller"", ""amount"": 67}, {""sender"": ""Çarlie"", ""recipient"": ""Alice Müller"", ""amount"": 66}]"
+payer_outside_participants,Dave,100,Alice;Bob,"[{""sender"": ""Alice"", ""recipient"": ""Dave"", ""amount"": 50}, {""sender"": ""Bob"", ""recipient"": ""Dave"", ""amount"": 50}]"
+disjoint_participant_groups,Alice,100,Alice;Bob,"[{""sender"": ""Bob"", ""recipient"": ""Alice"", ""amount"": 50}, {""sender"": ""Dave"", ""recipient"": ""Charlie"", ""amount"": 50}]"
+disjoint_participant_groups,Charlie,100,Charlie;Dave,
+three_payers,Alice,100,Alice;Bob;Charlie,"[{""sender"": ""Alice"", ""recipient"": ""Charlie"", ""amount"": 51}]"
+three_payers,Bob,150,Alice;Bob;Charlie,
+three_payers,Charlie,200,Alice;Bob;Charlie,
+overlapping_participant_groups,Alice,500,Alice;Bob;Charlie;Dave,"[{""sender"": ""Charlie"", ""recipient"": ""Alice"", ""amount"": 125}, {""sender"": ""Dave"", ""recipient"": ""Alice"", ""amount"": 50}, {""sender"": ""Dave"", ""recipient"": ""Bob"", ""amount"": 75}]"
+overlapping_participant_groups,Bob,300,Alice;Bob;Charlie,
+overlapping_participant_groups,Charlie,200,Alice;Charlie,
+heuristic_counterexample,A,8,A;C,"[{""sender"": ""C"", ""recipient"": ""I"", ""amount"": 9}, {""sender"": ""D"", ""recipient"": ""I"", ""amount"": 12}, {""sender"": ""F"", ""recipient"": ""A"", ""amount"": 4}, {""sender"": ""F"", ""recipient"": ""G"", ""amount"": 2}, {""sender"": ""H"", ""recipient"": ""B"", ""amount"": 1}, {""sender"": ""H"", ""recipient"": ""E"", ""amount"": 5}]"
+heuristic_counterexample,E,10,E;C,
+heuristic_counterexample,B,2,B;F,
+heuristic_counterexample,G,4,G;H,
+heuristic_counterexample,I,24,I;D,
+heuristic_counterexample,I,10,I;F,
+heuristic_counterexample,I,8,I;H,
+greedy_counterexample,A,8,D,"[{""sender"": ""D"", ""recipient"": ""B"", ""amount"": 3}, {""sender"": ""D"", ""recipient"": ""C"", ""amount"": 6}, {""sender"": ""E"", ""recipient"": ""A"", ""amount"": 8}, {""sender"": ""F"", ""recipient"": ""B"", ""amount"": 4}]"
+greedy_counterexample,B,1,D,
+greedy_counterexample,B,6,E,
+greedy_counterexample,C,2,E,
+greedy_counterexample,C,4,F,
+nineteen_active_balances,P0,2,P0;P1,"[{""sender"": ""P1"", ""recipient"": ""P0"", ""amount"": 1}, {""sender"": ""P11"", ""recipient"": ""P10"", ""amount"": 1}, {""sender"": ""P13"", ""recipient"": ""P12"", ""amount"": 1}, {""sender"": ""P15"", ""recipient"": ""P14"", ""amount"": 1}, {""sender"": ""P17"", ""recipient"": ""P16"", ""amount"": 1}, {""sender"": ""P18"", ""recipient"": ""P16"", ""amount"": 1}, {""sender"": ""P3"", ""recipient"": ""P2"", ""amount"": 1}, {""sender"": ""P5"", ""recipient"": ""P4"", ""amount"": 1}, {""sender"": ""P7"", ""recipient"": ""P6"", ""amount"": 1}, {""sender"": ""P9"", ""recipient"": ""P8"", ""amount"": 1}]"
+nineteen_active_balances,P2,2,P2;P3,
+nineteen_active_balances,P4,2,P4;P5,
+nineteen_active_balances,P6,2,P6;P7,
+nineteen_active_balances,P8,2,P8;P9,
+nineteen_active_balances,P10,2,P10;P11,
+nineteen_active_balances,P12,2,P12;P13,
+nineteen_active_balances,P14,2,P14;P15,
+nineteen_active_balances,P16,4,P16;P17;P18,

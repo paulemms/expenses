@@ -9,6 +9,7 @@ from settle_expenses import (
     _find_max_zero_sum_subsets_exact0,
     settle_expenses,
 )
+from tests.settlement_method_checks import check_standard_csv_cases
 
 
 class TestExact0(unittest.TestCase):
@@ -35,6 +36,9 @@ class TestExact0(unittest.TestCase):
                     members = [person for group in groups for person in group]
                     self.assertCountEqual(members, people)
                     self.assertTrue(all(sum(balances[p] for p in g) == 0 for g in groups))
+
+    def test_standard_csv_cases(self):
+        check_standard_csv_cases(self, method="exact0")
 
     def test_known_optimum_where_heuristic_fails(self):
         expenses = [

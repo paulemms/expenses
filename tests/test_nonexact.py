@@ -2,31 +2,25 @@
 
 import random
 import unittest
+import warnings
 from settle_expenses import _settle, net_balances, settle_expenses
-from tests.settlement_method_checks import SettlementMethodTestsMixin
+from tests.settlement_method_checks import (
+    SettlementMethodTestsMixin,
+    check_settlement,
+    load_standard_csv_cases,
+)
 
 
 class TestHeuristicVsExact(unittest.TestCase):
     """Test cases where heuristic produces suboptimal results."""
 
     def test_heuristic_uses_more_payments(self):
-        """Heuristic uses 7 payments while exact2 uses 6."""
-        expenses = [
-            {"payer": "A", "amount": 8, "participants": ["A", "C"]},
-            {"payer": "E", "amount": 10, "participants": ["E", "C"]},
-            {"payer": "B", "amount": 2, "participants": ["B", "F"]},
-            {"payer": "G", "amount": 4, "participants": ["G", "H"]},
-            {"payer": "I", "amount": 24, "participants": ["I", "D"]},
-            {"payer": "I", "amount": 10, "participants": ["I", "F"]},
-            {"payer": "I", "amount": 8, "participants": ["I", "H"]},
-        ]
-
-        heuristic_result = settle_expenses(expenses, "heuristic")
-        exact_result = settle_expenses(expenses, "exact2")
-
-        self.assertLess(len(exact_result), len(heuristic_result))
-        self.assertEqual(len(exact_result), 6)
-        self.assertEqual(len(heuristic_result), 7)
+        """Heuristic uses seven payments where six suffice."""
+        cases, minimum_counts = load_standard_csv_cases(self)
+        case_id = "heuristic_counterexample"
+        payments = settle_expenses(cases[case_id], "heuristic")
+        self.assertEqual(minimum_counts[case_id], 6)
+        self.assertEqual(len(payments), 7)
 
 
 class TestLargeNHeuristicRouting(unittest.TestCase):
@@ -38,29 +32,10 @@ class TestLargeNHeuristicRouting(unittest.TestCase):
     settlement, which is not guaranteed to minimize the payment count.
     """
 
-    def _fixture(self):
-        # 8 even 2-person expenses -> eight +1 / eight -1 (16 people)
-        expenses = [
-            {"payer": f"P{2 * k}", "amount": 2, "participants": [f"P{2 * k}", f"P{2 * k + 1}"]}
-            for k in range(8)
-        ]
-        # One 3-person expense, amount 4 -> divmod(4, 3) = (1, 1):
-        # payer credited +4, shares 2/1/1 -> +2 / -1 / -1 (3 people)
-        expenses.append({"payer": "P16", "amount": 4, "participants": ["P16", "P17", "P18"]})
-        return expenses
-
-    def _assert_settles(self, result, non_zero):
-        balances = dict(non_zero)
-        for p in result:
-            balances[p["sender"]] += p["amount"]
-            balances[p["recipient"]] -= p["amount"]
-        self.assertTrue(all(v == 0 for v in balances.values()))
-
     def test_auto_warns_and_falls_back_to_greedy(self):
         """auto warns when n > threshold and uses greedy instead of raising."""
-        import warnings
-
-        expenses = self._fixture()
+        cases, _ = load_standard_csv_cases(self)
+        expenses = cases["nineteen_active_balances"]
         non_zero = {p: b for p, b in net_balances(expenses).items() if b != 0}
 
         self.assertEqual(len(non_zero), 19)
@@ -75,31 +50,24 @@ class TestLargeNHeuristicRouting(unittest.TestCase):
         self.assertIn("auto", str(w[0].message).lower())
         self.assertIn("greedy", str(w[0].message).lower())
 
-        # Greedy always settles to zero
-        self._assert_settles(result, non_zero)
-
-    def test_heuristic_settles_within_spec_bound(self):
-        """method='heuristic' at n=19 settles to zero within the n-1 bound.
-
-        This fixture's optimum is n - c = 19 - 9 = 10: the eight +1's cancel
-        eight of the ten -1's, and the +2 cancels two more -1's -> c = 9
-        disjoint zero-sum subsets. The heuristic reaches it here, and the
-        count == 10 assertion guards against regressions.
-        """
-        expenses = self._fixture()
-        non_zero = {p: b for p, b in net_balances(expenses).items() if b != 0}
-
-        result = settle_expenses(expenses, "heuristic")
-
-        self._assert_settles(result, non_zero)
-        self.assertEqual(len(result), len(non_zero) - 9)
-        self.assertLessEqual(len(result), len(non_zero) - 1)
+        check_settlement(self, expenses, result)
 
 
 class TestHeuristicMethods(SettlementMethodTestsMixin, unittest.TestCase):
     """Shared settlement scenarios for both non-exact methods."""
 
     methods = ("heuristic", "greedy")
+
+    def test_standard_csv_cases(self):
+        cases, minimum_counts = load_standard_csv_cases(self)
+        for method in self.methods:
+            for case_id, expenses in cases.items():
+                with self.subTest(method=method, case_id=case_id):
+                    payments = settle_expenses(expenses, method=method)
+                    check_settlement(self, expenses, payments)
+                    self.assertGreaterEqual(len(payments), minimum_counts[case_id])
+                    if method == "heuristic" and case_id == "nineteen_active_balances":
+                        self.assertEqual(len(payments), minimum_counts[case_id])
 
 
 class TestGreedyMethod(unittest.TestCase):
@@ -111,24 +79,6 @@ class TestGreedyMethod(unittest.TestCase):
     where the optimum is obvious, and matches the payment count of the
     reference _settle() matching on a fixed example.
     """
-
-    def _assert_valid(self, result, expenses, non_zero_count):
-        """A settlement settles to zero, has no self-payments/zero amounts,
-        and uses at most non_zero_count - 1 payments."""
-        balances = net_balances(expenses)
-        for p in result:
-            self.assertNotEqual(
-                p["sender"], p["recipient"], f"self-payment detected: {p}"
-            )
-            self.assertGreater(p["amount"], 0, f"non-positive payment: {p}")
-            balances[p["sender"]] += p["amount"]
-            balances[p["recipient"]] -= p["amount"]
-        self.assertTrue(
-            all(v == 0 for v in balances.values()),
-            f"unsettled balances: {[v for v in balances.values() if v != 0]}",
-        )
-        if non_zero_count:
-            self.assertLessEqual(len(result), non_zero_count - 1)
 
     def test_greedy_matches_exact2_on_trivial_scenarios(self):
         """Where the optimum is obvious, greedy equals exact2 exactly."""
@@ -156,52 +106,32 @@ class TestGreedyMethod(unittest.TestCase):
         with 7. Greedy reaches the optimum here, which also confirms the heap
         implementation settles to zero on this multi-group input.
         """
-        expenses = [
-            {"payer": "A", "amount": 8, "participants": ["A", "C"]},
-            {"payer": "E", "amount": 10, "participants": ["E", "C"]},
-            {"payer": "B", "amount": 2, "participants": ["B", "F"]},
-            {"payer": "G", "amount": 4, "participants": ["G", "H"]},
-            {"payer": "I", "amount": 24, "participants": ["I", "D"]},
-            {"payer": "I", "amount": 10, "participants": ["I", "F"]},
-            {"payer": "I", "amount": 8, "participants": ["I", "H"]},
-        ]
-        result = settle_expenses(expenses, "greedy")
-        self._assert_valid(result, expenses, non_zero_count=9)
+        cases, minimum_counts = load_standard_csv_cases(self)
+        case_id = "heuristic_counterexample"
+        result = settle_expenses(cases[case_id], "greedy")
+        self.assertEqual(minimum_counts[case_id], 6)
         self.assertEqual(len(result), 6)
-        self.assertEqual(len(settle_expenses(expenses, "exact2")), 6)
 
-    def test_greedy_uses_more_payments_than_exact2(self):
-        """Largest-first matching uses five payments; the optimum is four."""
-        expenses = [
-            {"payer": "A", "amount": 8, "participants": ["D"]},
-            {"payer": "B", "amount": 1, "participants": ["D"]},
-            {"payer": "B", "amount": 6, "participants": ["E"]},
-            {"payer": "C", "amount": 2, "participants": ["E"]},
-            {"payer": "C", "amount": 4, "participants": ["F"]},
-        ]
-        # Balances: A +8, B +7, C +6, D -9, E -8, F -4.
-        # The optimal partition is {A, E} and {B, C, D, F}.
-        greedy_result = settle_expenses(expenses, "greedy")
-        exact_result = settle_expenses(expenses, "exact2")
-        self._assert_valid(greedy_result, expenses, non_zero_count=6)
-        self._assert_valid(exact_result, expenses, non_zero_count=6)
-        self.assertEqual(len(exact_result), 4)
+    def test_greedy_uses_more_payments_than_minimum(self):
+        """Largest-first matching uses five payments where four suffice."""
+        cases, minimum_counts = load_standard_csv_cases(self)
+        case_id = "greedy_counterexample"
+        greedy_result = settle_expenses(cases[case_id], "greedy")
+        self.assertEqual(minimum_counts[case_id], 4)
         self.assertEqual(len(greedy_result), 5)
 
     def test_greedy_count_matches_reference_matching(self):
         """Greedy's payment count equals the O(n^2) _settle() reference."""
-        expenses = [
-            {"payer": "Alice", "amount": 500, "participants": ["Alice", "Bob", "Charlie", "Dave"]},
-            {"payer": "Bob", "amount": 300, "participants": ["Alice", "Bob", "Charlie"]},
-            {"payer": "Charlie", "amount": 200, "participants": ["Alice", "Charlie"]},
-        ]
+        cases, minimum_counts = load_standard_csv_cases(self)
+        case_id = "overlapping_participant_groups"
+        expenses = cases[case_id]
         balances = net_balances(expenses)
         non_zero = {p: b for p, b in balances.items() if b != 0}
         result = settle_expenses(expenses, "greedy")
         reference = _settle(list(non_zero), non_zero)
         self.assertEqual(len(result), len(reference))
-        self.assertEqual(len(result), 3)  # matches the exact optimum here
-        self._assert_valid(result, expenses, len(non_zero))
+        self.assertEqual(len(result), minimum_counts[case_id])
+        check_settlement(self, expenses, result)
 
     def test_greedy_has_no_size_limit_and_stays_valid(self):
         """Greedy settles a large input (n=2000 pairs) within the n - 1 bound."""
@@ -214,7 +144,7 @@ class TestGreedyMethod(unittest.TestCase):
         balances = net_balances(expenses)
         non_zero = {p: b for p, b in balances.items() if b != 0}
         result = settle_expenses(expenses, "greedy")
-        self._assert_valid(result, expenses, len(non_zero))
+        check_settlement(self, expenses, result)
         # n here is 4000, well past auto's 18-person exact threshold; the heap
         # implementation still settles to zero in O(n log n) without the limit.
         self.assertLess(len(result), len(non_zero))

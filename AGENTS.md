@@ -17,7 +17,7 @@ expenses/
 ├── settle_expenses.py       # Core algorithm (net_balances, settle_expenses, validate_expense, parse_csv)
 ├── run_csv_tests.py         # CLI runner — reads CSV, prints settlements, verifies zero-sum
 ├── tests/
-│   ├── data/edge_case_inputs.csv  # Sample/test dataset with 20 cases
+│   ├── data/standard_test_problems.csv  # 32 cases with expected settlements
 │   ├── test_exact0.py       # Uncached recursive solver checks
 │   ├── test_exact1.py       # Cached exact1 scenarios and settlement checks
 │   ├── test_exact2.py       # Cached prefix-DP optimality and reconstruction checks
@@ -50,9 +50,9 @@ python -m unittest tests.test_exact1 -v
 python -m unittest tests.test_nonexact.TestHeuristicVsExact -v
 ```
 
-### Run edge case inputs
+### Run standard test problems
 ```bash
-python run_csv_tests.py tests/data/edge_case_inputs.csv
+python run_csv_tests.py tests/data/standard_test_problems.csv
 ```
 
 ---
@@ -244,7 +244,7 @@ When the payer is also a participant, they receive +amount (credited) and -share
 | `settle_expenses.py` | All logic lives here — algorithm, parsing, validation |
 | `test_settle_expenses.py` | Most comprehensive test file — covers all public APIs |
 | `tests/test_exact1.py` | Dedicated cached exact1 settlement checks |
-| `edge_case_inputs.csv` | 20 edge cases: Unicode, uneven splits, zero-value, single participant, large amounts |
+| `standard_test_problems.csv` | 32 cases with expected settlements, including edge cases and solver counterexamples |
 | `spec.md` | Original assessment specification — reference for requirements |
 | `test_nonexact.py` | Tests both heuristic methods and compares them with exact2 |
 
@@ -254,5 +254,5 @@ When the payer is also a participant, they receive +amount (credited) and -share
 
 Before committing changes:
 1. Run `python -m unittest discover -v` — all tests must pass.
-2. Run `python run_csv_tests.py tests/data/edge_case_inputs.csv` — all cases must settle to zero.
+2. Run `python run_csv_tests.py tests/data/standard_test_problems.csv` — all cases must settle to zero.
 3. Check that no inline balance calculations remain (use `net_balances()` helper).

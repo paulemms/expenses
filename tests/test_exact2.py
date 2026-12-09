@@ -12,6 +12,7 @@ from settle_expenses import (
     net_balances,
     settle_expenses,
 )
+from tests.settlement_method_checks import check_standard_csv_cases
 
 
 class TestExact2(unittest.TestCase):
@@ -76,17 +77,8 @@ class TestExact2(unittest.TestCase):
                 self.assertEqual(len(result), len(settle_expenses(expenses, method="exact1")))
                 self.assert_settles(expenses, result)
 
-    def test_known_optimum_where_heuristic_fails(self):
-        expenses = [
-            {"payer": payer, "amount": amount, "participants": [payer, debtor]}
-            for payer, amount, debtor in [
-                ("A", 8, "C"), ("E", 10, "C"), ("B", 2, "F"),
-                ("G", 4, "H"), ("I", 24, "D"), ("I", 10, "F"), ("I", 8, "H"),
-            ]
-        ]
-        result = settle_expenses(expenses, method="exact2")
-        self.assertEqual(len(result), 6)
-        self.assert_settles(expenses, result)
+    def test_standard_csv_cases(self):
+        check_standard_csv_cases(self, method="exact2")
 
     def test_explicit_exact2_above_auto_threshold(self):
         # 19 non-zero balances: nine +1/-1 pairs, plus an extra -1
