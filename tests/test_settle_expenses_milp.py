@@ -2,27 +2,20 @@
 
 import random
 import unittest
+from importlib.util import find_spec
 
 from settle_expenses import net_balances, settle_expenses
 from tests.settlement_method_checks import load_standard_csv_cases
 
-try:
-    from scipy import optimize
-except ModuleNotFoundError as exc:
-    if exc.name != "scipy":
-        raise
-    optimize = None
-
-if hasattr(optimize, "milp"):
+SCIPY_AVAILABLE = find_spec("scipy") is not None
+if SCIPY_AVAILABLE:
     from settle_expenses_milp import settle_expenses_milp
 
 
-@unittest.skipUnless(hasattr(optimize, "milp"), "SciPy 1.9 or later is required")
+@unittest.skipUnless(SCIPY_AVAILABLE, "SciPy is required")
 class TestSettleExpensesMilp(unittest.TestCase):
-    def test_empty_and_zero_balances(self):
+    def test_empty_input(self):
         self.assertEqual(settle_expenses_milp([]), [])
-        expenses = [{"payer": "A", "amount": 5, "participants": ["A"]}]
-        self.assertEqual(settle_expenses_milp(expenses), [])
 
     def test_rejects_balances_outside_double_precision_integer_range(self):
         expenses = [{"payer": "A", "amount": 2**53 + 1, "participants": ["B"]}]

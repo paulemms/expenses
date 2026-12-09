@@ -38,11 +38,8 @@ class TestExact2(unittest.TestCase):
             balances[payment["recipient"]] -= payment["amount"]
         self.assertTrue(all(value == 0 for value in balances.values()))
 
-    def test_empty_and_zero_balances(self):
+    def test_empty_input(self):
         self.assertEqual(settle_expenses([], method="exact2"), [])
-        self.assertEqual(settle_expenses([
-            {"payer": "A", "amount": 0, "participants": ["A", "B"]}
-        ], method="exact2"), [])
         self.assertEqual(_find_max_zero_sum_subsets_exact2([], {}), [])
 
     def test_exhaustive_small_partitions(self):

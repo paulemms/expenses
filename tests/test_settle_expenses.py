@@ -12,6 +12,8 @@ from settle_expenses import (
 import tempfile
 import os
 
+from tests.settlement_method_checks import check_standard_csv_cases
+
 
 class TestAutoSettlement(unittest.TestCase):
     """Tests for the settle_expenses function (default 'auto' method)."""
@@ -21,11 +23,8 @@ class TestAutoSettlement(unittest.TestCase):
         result = settle_expenses([])
         self.assertEqual(result, [])
 
-    def test_zero_value_expense(self):
-        """Zero-value expense should produce no payments."""
-        expenses = [{"payer": "Alice", "amount": 0, "participants": ["Alice", "Bob"]}]
-        result = settle_expenses(expenses)
-        self.assertEqual(result, [])
+    def test_standard_csv_cases(self):
+        check_standard_csv_cases(self, method="auto")
 
     def test_two_people_even_split(self):
         """Two people, equal split."""
@@ -63,84 +62,12 @@ class TestAutoSettlement(unittest.TestCase):
         total_received = sum(p["amount"] for p in result if p["recipient"] == "Dave")
         self.assertEqual(total_received, 100)
 
-    def test_repeated_expenses_same_people(self):
-        """Multiple expenses involving the same people."""
-        expenses = [
-            {"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob"]},
-            {"payer": "Bob", "amount": 100, "participants": ["Alice", "Bob"]},
-        ]
-        result = settle_expenses(expenses)
-        self.assertEqual(result, [])
-
-    def test_multiple_cases_independent(self):
-        """Different participant groups within one case."""
-        expenses = [
-            {"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob"]},
-            {"payer": "Charlie", "amount": 100, "participants": ["Charlie", "Dave"]},
-        ]
-        result = settle_expenses(expenses)
-        self.assertTrue(len(result) >= 2)
-
     def test_large_amount(self):
         """Large integer amount."""
         expenses = [{"payer": "Alice", "amount": 1000000, "participants": ["Alice", "Bob"]}]
         result = settle_expenses(expenses)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["amount"], 500000)
-
-    def test_unicode_names(self):
-        """Names with Unicode characters."""
-        expenses = [
-            {"payer": "Alice Müller", "amount": 200, "participants": ["Alice Müller", "Böb", "Çarlie"]}
-        ]
-        result = settle_expenses(expenses)
-        self.assertTrue(all(isinstance(p["sender"], str) and isinstance(p["recipient"], str) for p in result))
-
-    def test_final_balances_zero(self):
-        """Verify all final balances are zero."""
-        expenses = [
-            {"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob", "Charlie"]},
-            {"payer": "Bob", "amount": 150, "participants": ["Alice", "Bob", "Charlie"]},
-            {"payer": "Charlie", "amount": 200, "participants": ["Alice", "Bob", "Charlie"]},
-        ]
-        result = settle_expenses(expenses)
-
-        balances = net_balances(expenses)
-
-        for p in result:
-            balances[p["sender"]] += p["amount"]
-            balances[p["recipient"]] -= p["amount"]
-
-        self.assertTrue(all(b == 0 for b in balances.values()), f"Non-zero balances: {balances}")
-
-    def test_minimum_payments_for_cycle(self):
-        """Cycle: AâBâCâA should be settled with minimum payments."""
-        expenses = [
-            {"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob"]},
-            {"payer": "Bob", "amount": 100, "participants": ["Bob", "Charlie"]},
-            {"payer": "Charlie", "amount": 100, "participants": ["Charlie", "Alice"]},
-        ]
-        result = settle_expenses(expenses)
-        self.assertEqual(result, [])
-
-    def test_no_self_payments(self):
-        """No payment from a person to themselves."""
-        expenses = [
-            {"payer": "Alice", "amount": 200, "participants": ["Alice", "Bob"]},
-            {"payer": "Bob", "amount": 100, "participants": ["Alice", "Bob"]},
-        ]
-        result = settle_expenses(expenses)
-        for p in result:
-            self.assertNotEqual(p["sender"], p["recipient"])
-
-    def test_no_zero_payments(self):
-        """No zero-value payments."""
-        expenses = [
-            {"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob"]},
-            {"payer": "Bob", "amount": 100, "participants": ["Alice", "Bob"]},
-        ]
-        result = settle_expenses(expenses)
-        self.assertTrue(all(p["amount"] > 0 for p in result))
 
     def test_multiple_independent_cases(self):
         """Multiple independent cases in one CSV processed correctly."""
@@ -323,32 +250,6 @@ class TestParseCsv(unittest.TestCase):
             self.assertIn("Row 2", str(cm.exception))
         finally:
             os.unlink(tmp_path)
-
-
-class TestMinimumPayments(unittest.TestCase):
-    """Tests for minimum payment optimization."""
-
-    def test_optimal_for_known_case(self):
-        """Test against a known optimal solution."""
-        expenses = [{"payer": "Alice", "amount": 100, "participants": ["Alice", "Bob"]}]
-        result = settle_expenses(expenses)
-        self.assertEqual(len(result), 1)
-
-    def test_three_people_optimal(self):
-        """Three people should need at most 2 payments."""
-        expenses = [{"payer": "Alice", "amount": 300, "participants": ["Alice", "Bob", "Charlie"]}]
-        result = settle_expenses(expenses)
-        self.assertEqual(len(result), 2)
-
-    def test_complex_case_optimal(self):
-        """Complex case should achieve optimal payment count."""
-        expenses = [
-            {"payer": "Alice", "amount": 500, "participants": ["Alice", "Bob", "Charlie", "Dave"]},
-            {"payer": "Bob", "amount": 300, "participants": ["Alice", "Bob", "Charlie"]},
-            {"payer": "Charlie", "amount": 200, "participants": ["Alice", "Charlie"]},
-        ]
-        result = settle_expenses(expenses)
-        self.assertEqual(len(result), 3)
 
 
 class TestNetBalances(unittest.TestCase):

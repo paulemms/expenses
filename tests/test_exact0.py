@@ -13,12 +13,9 @@ from tests.settlement_method_checks import check_standard_csv_cases
 
 
 class TestExact0(unittest.TestCase):
-    def test_empty_and_zero_balances(self):
+    def test_empty_input(self):
         self.assertEqual(_find_max_zero_sum_subsets_exact0([], {}), [])
         self.assertEqual(settle_expenses([], method="exact0"), [])
-        self.assertEqual(settle_expenses([
-            {"payer": "A", "amount": 0, "participants": ["A", "B"]}
-        ], method="exact0"), [])
 
     def test_exhaustive_small_partitions(self):
         # Check all small non-zero, zero-total balance vectors against the

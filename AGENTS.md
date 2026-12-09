@@ -173,21 +173,19 @@ case_id,payer,amount,participants
 ## Test Coverage
 
 ### `test_settle_expenses.py`
-- **TestAutoSettlement**: Default auto settlement behavior (15 tests)
+- **TestAutoSettlement**: Standard CSV settlements with the default method, plus targeted input and payment checks
 - **TestValidateExpense**: Validation edge cases (9 tests)
 - **TestParseCsv**: CSV parsing and error handling (7 tests)
-- **TestMinimumPayments**: Optimal payment count verification (3 tests)
 - **TestNetBalances**: Net balance computation correctness (7 tests)
 
 ### `test_exact1.py`
-- **TestExact1**: Shared settlement scenarios and the known-optimum validity check run explicitly with `exact1` (5 tests)
-- Uses **SettlementMethodTestsMixin** from `settlement_method_checks.py` to share scenarios and assertions with the heuristic and greedy tests without duplicating fixtures
+- **TestExact1**: Empty input and standard CSV settlements checked against saved minimum payment counts
 
 ### `test_nonexact.py`
-- **TestHeuristicMethods**: Shared settlement scenarios run with both `heuristic` and `greedy` (4 tests)
-- **TestHeuristicVsExact**: Compares `heuristic` with `exact2` on a crafted input (7 payments vs 6)
-- **TestGreedyMethod**: Validity, n-1 bound, known optimal cases compared with `exact2`, a suboptimal case (5 payments vs 4), large inputs, and `_settle` reference checks (8 tests)
-- **TestLargeNHeuristicRouting**: Large-input heuristic and auto dispatch checks
+- **TestHeuristicMethods**: Empty input, settlement validity, and payment bounds on the standard CSV for `heuristic` and `greedy`
+- **TestHeuristicVsExact**: Checks that `heuristic` uses seven payments where the saved minimum is six
+- **TestGreedyMethod**: Known optimal and suboptimal cases, large inputs, method validation, and comparison with `_settle`
+- **TestLargeNHeuristicRouting**: Auto dispatch to greedy above the exact threshold
 
 ---
 
