@@ -77,6 +77,24 @@ $k-1$ payments. Arbitrary zero-sum groups may require fewer.
 The empty instance needs no payments; every nonempty instance has a
 settlement with at most $n-1$ payments.
 
+Let $n_-$ be the number of debtors and $n_+$ the number of creditors,
+so $n_-+n_+=n$. Each debtor must send at least one payment, and each
+creditor must receive at least one. Each payment has one sender and
+one recipient, so
+\begin{equation}\label{eq:debtor-creditor-bound}
+ t_{\min}\geq \max(n_-,n_+)\geq \lceil n/2\rceil.
+\end{equation}
+The seven-person greedy counterexample in the standard test cases has
+four debtors and three creditors. Its optimal settlement reaches this
+bound with four payments.
+
+When there are no equal-and-opposite balances, every zero-sum group
+has at least three people. Hence $c\leq\lfloor n/3\rfloor$ and
+\eqref{eq:optimum} gives the additional lower bound
+\[
+ t_{\min}\geq n-\lfloor n/3\rfloor=\lceil 2n/3\rceil.
+\]
+
 \section{Exact algorithms}
 Subsets are represented by bitmasks in the fixed input order. Removing
 people produces a smaller integer mask, allowing bottom-up evaluation
@@ -199,10 +217,9 @@ entries and reinserts the person with a non-zero remaining balance, if any.
 
 This method can be suboptimal: $(8,7,6,-9,-8,-4)$ produces five payments,
 although the groups $\{8,-8\}$ and $\{7,6,-9,-4\}$ need only four.
-Every active person must touch a payment, so for nonempty input
+Using \eqref{eq:debtor-creditor-bound}, for nonempty input
 \[
- t_{\min}\geq\lceil n/2\rceil,
- \qquad \frac{t}{t_{\min}}
+ \frac{t}{t_{\min}}
  \leq\frac{n-1}{\lceil n/2\rceil}<2,
  \qquad t-t_{\min}\leq c-1.
 \]
@@ -387,18 +404,29 @@ inclusion--exclusion algorithm runs in $O^*(2^n)$ time, where $O^*$
 suppresses polynomial factors~\cite{salome2017}. NP-hardness alone does
 not establish an $n2^n$ lower bound.
 
-\textbf{Bitset evaluation.}
+\subsection{Bitset evaluation}
 \texttt{netmin} evaluates the \texttt{exact2} recurrence in batches using
 bitsets that span the $2^n$ subsets. Its author reports about 8\,ms for the
 dynamic program at $n=20$~\cite{netmin}.
 
-\textbf{Settle opposite balances first.}
-An optimal partition can always include a pair of balances $+a$ and $-a$.
-If both are in one group, any nonempty remainder is a zero-sum group.
-If they are in different groups, merge the two remainders into one
-zero-sum group. That group and the pair preserve the group count.
-After settling $k$ such pairs directly, \texttt{exact2} needs to consider
-only $2^{n-2k}$ subsets, a reduction by a factor of $4^k$.
+\subsection{Settle opposite balances first}
+When two people have balances $+a$ and $-a$, settle the pair with one
+payment and remove both people. The original minimum is one plus the
+minimum for the remaining balances.
+
+Take a partition with the maximum number of zero-sum groups. If both
+people are in the same group, they must be its only members. Any
+nonempty remainder would also sum to zero, and splitting off the pair
+would add a group. If they are in different groups, put the two people
+in a group of their own and merge the other members of their original
+groups. The merged group sums to zero because the two removed balances
+cancel. The two new groups preserve the original group count.
+
+Thus a maximum partition can contain the pair. Its other groups form
+a maximum partition of the remaining people, since adding the pair
+to any better partition would improve the original one. Repeat until
+no opposite pairs remain. After settling $k$ pairs, \texttt{exact2}
+considers only $2^{n-2k}$ subsets, a reduction by a factor of $4^k$.
 
 Woodruff~\cite{woodruff2006} uses the same step before greedy settlement.
 With $r$ people left, each zero-sum group has at least three people, so
