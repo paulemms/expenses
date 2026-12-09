@@ -2,24 +2,80 @@
 
 import csv
 import json
+from html import escape
 from pathlib import Path
 
 from settle_expenses import net_balances, parse_csv, settle_expenses
 
+
+_STANDARD_CSV = Path(__file__).with_name("data") / "standard_test_problems.csv"
+
+
+def _read_standard_csv():
+    cases = parse_csv(str(_STANDARD_CSV))
+    solutions = {}
+    with _STANDARD_CSV.open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            if row["solution"].strip():
+                case_id = row["case_id"].strip()
+                if case_id in solutions:
+                    raise ValueError(f"Multiple saved solutions for case {case_id!r}")
+                solutions[case_id] = json.loads(row["solution"])
+    return cases, solutions
+
+
 def load_standard_csv_cases(test):
     """Load the expenses and saved minimum payment count for each case."""
-    csv_path = Path(__file__).with_name("data") / "standard_test_problems.csv"
-    cases = parse_csv(str(csv_path))
-    minimum_counts = {}
-    with csv_path.open(encoding="utf-8", newline="") as source:
-        for row in csv.DictReader(source):
-            if row["solution"]:
-                case_id = row["case_id"]
-                test.assertNotIn(case_id, minimum_counts)
-                minimum_counts[case_id] = len(json.loads(row["solution"]))
+    cases, solutions = _read_standard_csv()
     test.assertTrue(cases)
-    test.assertCountEqual(cases.keys(), minimum_counts.keys())
-    return cases, minimum_counts
+    test.assertCountEqual(cases.keys(), solutions.keys())
+    return cases, {case_id: len(payments) for case_id, payments in solutions.items()}
+
+
+def _markdown_text(value):
+    return escape(value, quote=False).replace("\\", "\\\\").replace("|", r"\|").replace("\n", "<br>")
+
+
+def write_standard_test_markdown() -> Path:
+    """Write the standard CSV cases and their saved solutions to docs as Markdown."""
+    cases, solutions = _read_standard_csv()
+    lines = ["# Standard test problems", ""]
+    for case_id, expenses in cases.items():
+        lines.extend([
+            f"## Case {_markdown_text(case_id)}",
+            "",
+            "| Payer | Amount | Participants (in order) |",
+            "| --- | ---: | --- |",
+        ])
+        for expense in expenses:
+            payer = _markdown_text(expense["payer"])
+            participants = _markdown_text(", ".join(expense["participants"]))
+            lines.append(f"| {payer} | {expense['amount']} | {participants} |")
+        lines.append("")
+
+        if case_id not in solutions:
+            lines.append("No exact solution recorded.")
+        elif not solutions[case_id]:
+            lines.append("**Exact solution** — no payments required.")
+        else:
+            payments = solutions[case_id]
+            count = len(payments)
+            noun = "payment" if count == 1 else "payments"
+            lines.extend([
+                f"**Exact solution ({count} {noun})**",
+                "",
+                "| Sender | Recipient | Amount |",
+                "| --- | --- | ---: |",
+            ])
+            for payment in payments:
+                sender = _markdown_text(payment["sender"])
+                recipient = _markdown_text(payment["recipient"])
+                lines.append(f"| {sender} | {recipient} | {payment['amount']} |")
+        lines.append("")
+
+    output = Path(__file__).parents[1] / "docs" / _STANDARD_CSV.with_suffix(".md").name
+    output.write_text("\n".join(lines), encoding="utf-8")
+    return output
 
 
 def check_settlement(test, expenses, payments):
