@@ -1,0 +1,401 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{microtype}
+ \usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,topsep=5pt}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\PP}{\mathrm{P}}
+\newcommand{\BQP}{\mathrm{BQP}}
+\newcommand{\PSPACE}{\mathrm{PSPACE}}
+\newcommand{\Z}{\mathcal{Z}}
+\title{The Minimum-Payment Settlement Problem\\[4pt]\large From combinatorial optimisation and complexity theory\\to quadratic optimisation and quantum computing}
+\author{Discussion notes for the \texttt{expenses} project}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+The problem of settling shared expenses with the fewest possible payments provides a concrete case study in computational complexity, combinatorial optimisation and algorithm design. These notes consolidate a discussion of the \texttt{expenses} repository: the equivalence between minimum-payment settlement and maximum-cardinality zero-sum partitioning, reductions from Partition and 3-Partition, exact and approximate algorithms, binary integer programming, quadratic unconstrained binary optimisation (QUBO), Ising Hamiltonians, quantum annealing and QAOA. The emphasis is on using the same mathematical problem to compare computational paradigms, rather than assuming that a new formulation necessarily yields a faster algorithm.
+\end{abstract}
+\noindent Repository: \url{https://github.com/paulemms/expenses}
+
+\tableofcontents
+\newpage
+\section{Why this problem is interesting}
+A shared-expenses application can be viewed as ordinary bookkeeping, but its minimum-payment settlement component conceals a difficult combinatorial optimisation problem. It is easy to compute a feasible settlement. Finding a settlement that is guaranteed to use the smallest possible number of payments is much harder.
+
+The repository is therefore best understood as an applied mathematics and operations research project, rather than simply as an expense management application. It provides a coherent setting for studying mathematical abstraction, complexity classes, reductions, dynamic programming, exact exponential algorithms, approximation, heuristics, mathematical programming, statistical mechanics and quantum computation.
+
+\section{Mathematical abstraction}
+Let $b_i$ be the net balance of participant $i$, with a positive balance representing money to be received and a negative balance representing money to be paid. After removing participants with zero balance, write
+\[
+\boldsymbol b=(b_1,\ldots,b_n),\qquad b_i\ne 0,\qquad \sum_{i=1}^{n}b_i=0.
+\]
+Balances are assumed to be integer monetary units (for example, pence). Participants are indexed, so equal balances still represent distinct elements.
+
+Assume arbitrary payments between participants are permitted, with no restrictions on payment amounts beyond those required for settlement. The objective is to minimise the number of non-zero payments, not the total amount transferred.
+
+\subsection{Equivalence with zero-sum partitioning}
+A zero-sum group is a non-empty subset $S\subseteq\{1,\ldots,n\}$ satisfying
+\[
+ b(S):=\sum_{i\in S}b_i=0.
+\]
+Let $c_{\max}$ denote the largest number of disjoint zero-sum groups in a partition of all participants. Then the minimum number of payments is
+\begin{equation}\label{eq:minpayments}
+\boxed{P_{\min}=n-c_{\max}.}
+\end{equation}
+\paragraph{Proof.} Represent a feasible settlement by a graph whose vertices are participants and whose edges are payments, ignoring their direction when considering connectivity. Each connected component must have total net balance zero, since it exchanges no money with other components. A connected component with $k$ vertices requires at least $k-1$ edges. If a settlement has $c$ components, it therefore requires at least $n-c\ge n-c_{\max}$ payments.
+
+Conversely, within each zero-sum group, repeatedly match a debtor with a creditor and transfer the smaller of the two outstanding amounts. Each payment eliminates at least one outstanding balance, and the last payment eliminates two. Thus a group of size $k$ can be settled in at most $k-1$ payments. Applying this construction to an optimal partition gives at most $n-c_{\max}$ payments. The two bounds agree.\hfill$\square$
+
+\subsection{Example}
+Consider
+\[
+\boldsymbol b=(-8,8,-3,-7,4,6).
+\]
+A zero-sum partition is $\{-8,8\}$ and $\{-3,-7,4,6\}$. No partition into three groups exists: it would require three cancelling pairs, whereas only one such pair is present. Hence $c_{\max}=2$ and $P_{\min}=4$.
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+Payer & Recipient & Amount\\
+\midrule
+1 & 2 & 8\\
+3 & 5 & 3\\
+4 & 5 & 1\\
+4 & 6 & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Relationship to Partition and computational complexity}
+The problem is more general than classical Partition. It seeks the maximum number of zero-sum groups of signed integers rather than merely deciding whether two equal-sum subsets of positive integers exist.
+
+\subsection{Reduction from Partition}
+Given a Partition instance with positive integers $a_1,\ldots,a_k$ whose total is $2T$, form the balances
+\[
+(a_1,\ldots,a_k,-T,-T).
+\]
+There can be at most two non-empty zero-sum groups because each group must contain a negative balance. Two groups exist if and only if the positive integers can be divided into two subsets of sum $T$. Hence the original Partition instance is feasible if and only if the settlement instance admits at most $n-2$ payments, where $n=k+2$.
+
+For example, the Partition instance $\{1,2,3,4,6\}$ has sum $16$. Adding $-8,-8$ yields the two zero-sum groups $\{2,6,-8\}$ and $\{1,3,4,-8\}$.
+
+This polynomial-time reduction establishes NP-hardness, but does not alone establish strong NP-hardness.
+
+\subsection{Reduction from 3-Partition}
+An instance of 3-Partition consists of $3m$ positive integers with
+\[
+\sum_{i=1}^{3m}a_i=mT,\qquad \frac{T}{4}<a_i<\frac{T}{2}.
+\]
+Introduce $m$ negative balances:
+\[
+\boldsymbol b=(a_1,\ldots,a_{3m},\underbrace{-T,\ldots,-T}_{m\text{ times}}).
+\]
+Every zero-sum group must contain at least one negative balance, so there are at most $m$ groups. If $m$ groups exist, each contains exactly one $-T$ and, by the bounds on the positive integers, exactly three positive balances summing to $T$.
+
+Thus $c_{\max}=m$ if and only if the 3-Partition instance is feasible. Equivalently, a settlement with at most $4m-m=3m$ payments exists if and only if the original instance is feasible. Since 3-Partition is strongly NP-complete, this reduction establishes strong NP-hardness of the optimisation problem.
+
+\subsection{Decision versus optimisation problems}
+The decision version asks whether a settlement with at most $K$ payments exists. A zero-sum partition with at least $n-K$ groups is a certificate that can be verified in polynomial time in the input length. The decision version is therefore strongly NP-complete; the optimisation version is strongly NP-hard.
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lXl@{}}
+\toprule
+Problem & Objective & Complexity\\
+\midrule
+Subset Sum & Subset with a specified sum & Weakly NP-complete\\
+Partition & Two equal-sum subsets & Weakly NP-complete\\
+3-Partition & Equal-sum triples & Strongly NP-complete\\
+Settlement (decision) & At most $K$ payments & Strongly NP-complete\\
+Settlement (optimisation) & Minimum number of payments & Strongly NP-hard\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Classical Partition admits a pseudo-polynomial algorithm depending on the magnitude of the numbers. Strong NP-hardness implies that no analogous general pseudo-polynomial algorithm exists for the settlement problem unless $\PP=\NP$.
+
+\section{Exact algorithms and heuristics}
+The repository's algorithmic progression is an instructive illustration of the difference between theoretical intractability and practical tractability. The following complexity bounds are those discussed in the repository review; they are not independently measured running times. They use the usual unit-cost arithmetic model.
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Method & Time & Space & Exact?\\
+\midrule
+\texttt{exact0} & $2^{\Theta(n\log n)}$ & $O(n)$ & Yes\\
+\texttt{exact1} & $O(3^n)$ & $O(2^n)$ & Yes\\
+\texttt{exact2} & $O(n2^n)$ & $O(2^n)$ & Yes\\
+\texttt{heuristic} & $O(n2^n)$ & $O(n2^n)$ & No\\
+\texttt{greedy} & $O(n\log n)$ & $O(n)$ & No\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Subset dynamic programming}
+An exact subset recurrence can explicitly enumerate zero-sum candidate groups. For a non-empty zero-sum set $S$, define $G(S)$ as its maximum number of zero-sum groups. Then
+\[
+G(\varnothing)=0,\qquad G(S)=\max_{\substack{\varnothing\ne T\subseteq S\\ b(T)=0}}\{1+G(S\setminus T)\}.
+\]
+Enumerating submasks across all masks gives the familiar $O(3^n)$ bound, since $\sum_{k=0}^n\binom nk2^k=3^n$.
+
+\subsection{The improved $O(n2^n)$ recurrence}
+The key idea in \texttt{exact2} is to consider zero-sum prefixes of orderings rather than explicitly enumerating candidate groups at every step. Let $F(S)$ be the maximum number of non-empty zero-sum prefixes attained by an ordering of the elements of $S$. Then
+\begin{equation}\label{eq:dp}
+\boxed{F(\varnothing)=0,\qquad
+F(S)=\max_{i\in S}F(S\setminus\{i\})+\ind_{\{b(S)=0\}}.}
+\end{equation}
+To see the recurrence, consider the last element of the ordering. Appending that element preserves all earlier zero-sum prefixes and contributes a new one exactly when the entire subset sums to zero.
+
+For the full set, which sums to zero, consecutive zero-sum prefixes delimit disjoint zero-sum groups. Conversely, concatenating the groups of any zero-sum partition produces an ordering with at least as many zero-sum prefixes. Thus $F(\{1,\ldots,n\})=c_{\max}$. Subset sums can be computed incrementally. Storing a predecessor for each subset enables reconstruction of an optimal ordering and partition.
+
+There are $2^n$ states and $\sum_S |S|=n2^{n-1}$ candidate transitions. This gives $O(n2^n)$ time and $O(2^n)$ space. The algorithm is a useful exact benchmark; these notes do not establish novelty of the recurrence.
+
+\subsection{Why exponential improvements matter}
+At $n=25$, the illustrative complexity expressions are $3^{25}=847{,}288{,}609{,}443$ and $25\,2^{25}=838{,}860{,}800$. Their ratio is about $1{,}010$. This is not a prediction of actual runtime, but demonstrates how two exponential algorithms can have radically different practical limits.
+
+\subsection{Bounds, preprocessing and approximation}
+Let $d$ and $r$ denote the numbers of debtors and creditors. Every debtor must make at least one payment and every creditor receive at least one, so
+\[
+P_{\min}\ge \max(d,r).
+\]
+The simple debtor--creditor matching construction uses at most $n-1$ payments. Together these bounds imply a worst-case approximation ratio no larger than $(n-1)/\max(d,r)<2$ for that construction (for non-empty instances). When the exact optimum is unknown, the lower bound also provides a certificate of the maximum possible absolute optimality gap for a feasible settlement.
+
+Cancelling pairs $b_i=-b_j$ can be removed without sacrificing optimality. If they lie in the same group of an optimal partition, splitting off the pair preserves or increases the group count. If they lie in distinct groups, take the pair as one group and merge the remaining elements of the two original groups into a second zero-sum group. Thus some optimal partition always contains the pair.
+
+Other directions discussed include randomised greedy matching, local search over partitions, simulated annealing, branch and bound, symmetry reduction and parameterised complexity. The existing exponential heuristic is especially worth comparing with cheaper approaches: it sacrifices guaranteed optimality while retaining exponential worst-case cost.
+
+\section{Binary integer programming}
+\subsection{Set partitioning formulation}
+Let $\Z$ be the family of all non-empty zero-sum subsets of participants. Introduce $z_S\in\bits$ for each $S\in\Z$. Then
+\begin{align}
+\max\quad &\sum_{S\in\Z}z_S\\
+\text{subject to}\quad &\sum_{S\in\Z:i\in S}z_S=1,\quad i=1,\ldots,n.
+\end{align}
+This is a set partitioning integer programme. Its drawback is that the family $\Z$ can itself be exponentially large.
+
+\subsection{Assignment formulation}
+Since every non-empty zero-sum group contains at least two participants, at most $m=\lfloor n/2\rfloor$ groups are required. Let $x_{ij}\in\bits$ indicate that participant $i$ belongs to candidate group $j$, and let $y_j\in\bits$ indicate whether that group is used. For non-empty instances,
+\begin{align}
+\max\quad &\sum_{j=1}^{m}y_j\\
+\text{subject to}\quad &\sum_{j=1}^{m}x_{ij}=1 &&(i=1,\ldots,n),\\
+&\sum_{i=1}^{n}b_ix_{ij}=0 &&(j=1,\ldots,m),\\
+&y_j\le\sum_{i=1}^{n}x_{ij}\le ny_j &&(j=1,\ldots,m).
+\end{align}
+This provides a compact binary linear formulation, albeit with symmetry among the group labels. General-purpose integer programming offers an independent benchmark against the specialised dynamic programming algorithms.
+
+\section{Quadratic unconstrained binary optimisation}
+\subsection{A triangular representative encoding}
+Label each group by the smallest participant index that belongs to it. Introduce a variable $x_{ij}\in\bits$ only for $1\le j\le i\le n$. Here $x_{ij}=1$ means that participant $i$ belongs to the group represented by $j$. In particular, $x_{jj}=1$ means that $j$ represents a group.
+
+The QUBO objective is
+\begin{equation}\label{eq:qubo}
+\boxed{\begin{aligned}
+E(\boldsymbol x)={}&-\sum_{j=1}^{n}x_{jj}\\
+&+A\sum_{i=1}^{n}\left(1-\sum_{j=1}^{i}x_{ij}\right)^2\\
+&+B\sum_{j=1}^{n}\left(\sum_{i=j}^{n}b_ix_{ij}\right)^2\\
+&+C\sum_{i>j}x_{ij}(1-x_{jj}).
+\end{aligned}}
+\end{equation}
+The first term rewards the use of groups. The three penalties enforce, respectively, unique assignment of each participant, zero-sum group balances, and assignment only to active representatives.
+
+For integer balances, any violated constraint contributes at least one unit before multiplication by its penalty coefficient. Choosing $A,B,C>n$ is sufficient: an infeasible assignment has energy greater than zero because the reward is bounded below by $-n$, while assigning all participants to a single group is feasible and has energy $-1$. All feasible assignments have energy equal to minus the number of groups. Therefore every global minimiser is feasible and maximises the group count.
+
+The penalty bound is sufficient but not necessarily tight; large penalties may be undesirable in numerical optimisation or on physical quantum hardware. For non-integer balances a lower bound on non-zero residuals is required to make the same argument.
+
+\subsection{Standard QUBO form}
+Flattening the triangular array yields $N=n(n+1)/2$ binary variables. Since $x_k^2=x_k$ for binary $x_k$, expanding equation~\eqref{eq:qubo} gives
+\[
+E(\boldsymbol x)=C_0+\sum_{k=1}^N a_kx_k+\sum_{k<\ell}q_{k\ell}x_kx_\ell
+=C_0+\boldsymbol x^{\mathsf T}Q\boldsymbol x.
+\]
+For a symmetric $Q$, use $Q_{kk}=a_k$ and $Q_{k\ell}=q_{k\ell}/2$ for $k\ne\ell$. The constant $C_0$ does not affect minimisers but matters when recovering the objective value. With the full energy of equation~\eqref{eq:qubo},
+\[
+\boxed{P_{\min}=n+\min_{\boldsymbol x\in\bits^N} E(\boldsymbol x).}
+\]
+
+\subsection{Worked example}
+For $\boldsymbol b=(-8,8,-3,-7,4,6)$ an optimal triangular assignment is
+\[
+X=\begin{pmatrix}
+1&-&-&-&-&-\\
+1&0&-&-&-&-\\
+0&0&1&-&-&-\\
+0&0&1&0&-&-\\
+0&0&1&0&0&-\\
+0&0&1&0&0&0
+\end{pmatrix},
+\]
+where a dash denotes a variable that is not present. Groups 1 and 3 each have net balance zero. All penalties vanish and $E=-2$, giving $P_{\min}=6-2=4$.
+
+\section{From QUBO to the Ising model}
+Use the change of variables
+\[
+x_k=\frac{1+s_k}{2},\qquad s_k\in\{-1,+1\}.
+\]
+Expanding yields an equivalent classical Ising energy,
+\begin{equation}\label{eq:ising}
+H(\boldsymbol s)=K+\sum_k h_ks_k+\sum_{k<\ell}J_{k\ell}s_ks_\ell.
+\end{equation}
+In the coefficient convention above,
+\begin{align*}
+J_{k\ell}&=\frac{q_{k\ell}}4,\\
+h_k&=\frac{a_k}{2}+\frac14\sum_{\ell\ne k}q_{\min(k,\ell),\max(k,\ell)},\\
+K&=C_0+\frac12\sum_k a_k+\frac14\sum_{k<\ell}q_{k\ell}.
+\end{align*}
+Thus the optimal expense settlement corresponds to the ground state of a classical interacting spin system. This opens up approaches including simulated annealing, parallel tempering, tabu search and semidefinite relaxations, as well as quantum optimisation.
+
+\section{Quantum computing}
+\subsection{The problem Hamiltonian}
+The Pauli operators are
+\[
+Z=\begin{pmatrix}1&0\\0&-1\end{pmatrix},\qquad
+X=\begin{pmatrix}0&1\\1&0\end{pmatrix}.
+\]
+Write $\hat Z_k$ and $\hat X_k$ for operators acting on qubit $k$, tensored with the identity on the other qubits. Replacing each classical spin with its corresponding Pauli $Z$ operator gives
+\begin{equation}\label{eq:ham}
+\boxed{\hat H_P=K I+\sum_k h_k\hat Z_k+\sum_{k<\ell}J_{k\ell}\hat Z_k\hat Z_\ell.}
+\end{equation}
+This Hamiltonian is diagonal in the computational basis. Its eigenvalues are exactly the classical Ising energies, so its ground-state eigenspace encodes the optimal feasible partitions. Using the chosen spin convention, the measured computational-basis bit $z_k$ corresponds to $s_k=(-1)^{z_k}$ and hence $x_k=1-z_k$.
+
+The connection is an eigenvalue problem,
+\[
+\hat H_P\lvert\psi_k\rangle=\lambda_k\lvert\psi_k\rangle,
+\qquad P_{\min}=n+\lambda_{\min}(\hat H_P),
+\]
+where the equality retains the full additive constant. Omitting $K I$ leaves the optimal states unchanged but shifts the eigenvalues. Merely expressing the problem as an eigenvalue problem does not make it computationally easy.
+
+\subsection{Quantum annealing}
+Start with the transverse-field driver Hamiltonian
+\[
+\hat H_0=-\sum_{k=1}^{N}\hat X_k,
+\]
+whose ground state is the uniform superposition $\lvert+\rangle^{\otimes N}$. Interpolate between the driver and the problem Hamiltonian:
+\begin{equation}\label{eq:anneal}
+\hat H(s)=(1-s)\hat H_0+s\hat H_P,\qquad 0\le s\le1.
+\end{equation}
+Here $s$ is a dimensionless schedule parameter, for example $s=t/T$ for a linear anneal of duration $T$. Real devices may use more general schedules.
+
+Under suitable adiabatic conditions a system initially in its ground state evolves into the final ground-state subspace. Measuring the qubits then yields an optimal binary configuration, in the ideal limit. Real devices are subject to finite annealing times, thermal effects, noise, coefficient precision and hardware connectivity constraints.
+
+Classical simulated annealing relies on thermal activation to escape local minima. Quantum annealing can exploit tunnelling through energy barriers, which may help on certain landscapes, particularly those with tall, narrow barriers. This is a possible mechanism for advantage, not a general guarantee of speedup.
+
+\subsection{Spectral gap and computational complexity}
+For a non-degenerate instantaneous ground state, define the spectral gap as
+\[
+\Delta(s)=\lambda_1(s)-\lambda_0(s),\qquad \Delta_{\min}=\min_s\Delta(s).
+\]
+Adiabatic runtime bounds depend on the spectral gap and on derivatives of the Hamiltonian and the schedule. In many elementary estimates an inverse-square gap dependence appears, but this is not a universal exact runtime formula. If the relevant gap becomes exponentially small, an exponentially long evolution may be required. When the final ground state is degenerate, the gap to states outside the relevant ground-state subspace must be considered carefully rather than treating endpoint degeneracy as automatically fatal.
+
+The key insight is that classical combinatorial intractability can manifest as difficulty in the quantum evolution. Quantum computing does not simply remove NP-hardness.
+
+\subsection{Size of the Hilbert space}
+The triangular encoding uses $N=n(n+1)/2$ logical binary variables, and a direct quantum implementation acts on a Hilbert space of dimension $2^N$.
+\begin{center}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+Participants $n$ & Logical qubits $N$ & Hilbert space dimension\\
+\midrule
+4 & 10 & $1{,}024$\\
+6 & 21 & $2{,}097{,}152$\\
+10 & 55 & $3.6\times10^{16}$\\
+20 & 210 & $1.6\times10^{63}$\\
+50 & 1{,}275 & $6.5\times10^{383}$\\
+100 & 5{,}050 & $2^{5050}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A quantum computer represents a state in this space without storing every amplitude in conventional memory. Nevertheless, measurement does not reveal all amplitudes or evaluate all candidate solutions for free. Moreover, physical qubit requirements may greatly exceed logical qubit counts when embedding dense couplings or using error correction.
+
+\subsection{Gate-based optimisation: QAOA}
+The Quantum Approximate Optimisation Algorithm alternates between evolution under a problem Hamiltonian and a mixing Hamiltonian. A common depth-$p$ ansatz is
+\[
+\lvert\psi(\boldsymbol\gamma,\boldsymbol\beta)\rangle=
+ e^{-i\beta_p\hat H_0}e^{-i\gamma_p\hat H_P}\cdots
+ e^{-i\beta_1\hat H_0}e^{-i\gamma_1\hat H_P}\lvert+\rangle^{\otimes N}.
+\]
+A classical optimiser seeks parameters that minimise the expected energy,
+\[
+\min_{\boldsymbol\gamma,\boldsymbol\beta}
+\langle\psi(\boldsymbol\gamma,\boldsymbol\beta)\rvert\hat H_P\lvert\psi(\boldsymbol\gamma,\boldsymbol\beta)\rangle.
+\]
+The resulting circuit is sampled to obtain candidate binary solutions. QAOA is thus a hybrid classical--quantum algorithm. A low expected energy need not imply that every sampled bit string is feasible or optimal; samples must be decoded and checked. The classical optimisation overhead, circuit depth, number of measurements and hardware errors all matter.
+
+\subsection{Does quantum computing overcome NP-hardness?}
+The class $\BQP$ consists of decision problems solvable with bounded error in polynomial time by a quantum computer. Known inclusions include
+\[
+\PP\subseteq\BQP\subseteq\PSPACE.
+\]
+It is not known whether $\NP\subseteq\BQP$, and there is no established general polynomial-time quantum algorithm for NP-complete problems. A QUBO representation establishes compatibility with a quantum optimisation approach, not evidence of quantum advantage.
+
+The specialised classical dynamic programme uses $O(n2^n)$ time and $O(2^n)$ space. The direct representative QUBO uses $O(n^2)$ logical bits, potentially dense couplings and large balance-dependent penalty coefficients. Comparing the quantum approach only with brute-force enumeration of all QUBO bit strings would therefore be an unfairly weak classical baseline.
+
+\section{A programme of computational research}
+The same problem can be used to compare a range of different approaches.
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Method & Computational paradigm\\
+\midrule
+\texttt{exact0} & Recursive exhaustive search\\
+\texttt{exact1} & Subset dynamic programming\\
+\texttt{exact2} & Improved dynamic programming\\
+\texttt{greedy} & Classical heuristic\\
+Integer programming & Mathematical programming\\
+QUBO & Binary quadratic optimisation\\
+Simulated annealing & Classical statistical mechanics\\
+Quantum annealing & Adiabatic quantum computation\\
+QAOA & Gate-based quantum computation\\
+\bottomrule
+\end{tabularx}
+\end{center}
+A sensible sequence is to implement the QUBO encoding, validate it against \texttt{exact2} and an independent integer programming solver, then compare classical QUBO heuristics before attempting small quantum simulations or physical quantum hardware.
+
+\subsection{Experimental design}
+Rather than testing only random instances of increasing size, investigate how the structure of a problem influences its computational difficulty.
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Experimental variable & Motivation\\
+\midrule
+Number of participants & Scalability\\
+Magnitude and distribution of balances & Density of zero-sum subsets and QUBO coefficient range\\
+Debtor--creditor ratio & Structural asymmetry and lower bounds\\
+Repeated balances & Symmetry and preprocessing opportunities\\
+Planted zero-sum groups & Recovery of known feasible partitions; certify optimality separately\\
+Expense-generation mechanism & Realistic versus artificial instances\\
+Penalty coefficients & Feasibility, numerical conditioning and energy landscape\\
+\bottomrule
+\end{tabularx}
+\end{center}
+For small instances, use exact solutions as ground truth. For larger instances, report lower bounds and feasible objective values rather than treating the best observed solution as proven optimal. Record elapsed time, memory, feasibility rate, solution quality and variability over repeated runs. For quantum methods distinguish actual device time from end-to-end time, including compilation, embedding, classical optimisation and repeated sampling.
+
+\subsection{Repository presentation and implementation}
+The earlier review identified several strengths: integer arithmetic, separation of balance calculation from optimisation and payment construction, a range of algorithms and explicit complexity discussion. It also identified a possible API issue: a default switch to greedy settlement above 18 non-zero balances means that optimality is not always guaranteed, even if the specification emphasises minimising payments. An explicit optimality status would clarify this distinction. The description of an exponential heuristic as fast for arbitrary input sizes would also merit qualification.
+
+The name \texttt{expenses} is simple but may obscure the mathematical content. A more descriptive README title could be \emph{The Minimum-Payment Settlement Problem: Exact and Heuristic Combinatorial Optimisation}. The project is particularly suited to an applied mathematics portfolio because it demonstrates abstraction, algorithm derivation, correctness, complexity and experimental investigation rather than generic software engineering.
+
+\section{Suggested reading and resources}
+\subsection{Complexity and combinatorial optimisation}
+\begin{enumerate}
+\item M. R. Garey and D. S. Johnson, \emph{Computers and Intractability: A Guide to the Theory of NP-Completeness}, W. H. Freeman, 1979. The classic reference for reductions, Partition, 3-Partition, strong versus weak NP-completeness and pseudo-polynomial algorithms.
+\item J. Kleinberg and \'{E}. Tardos, \emph{Algorithm Design}, Pearson, 2005. Particularly useful chapters cover greedy algorithms, dynamic programming, NP and computational intractability, extending tractability, approximation, local search and randomised algorithms. Teaching materials: \url{https://www.cs.princeton.edu/~wayne/kleinberg-tardos/}.
+\item B. Korte and J. Vygen, \emph{Combinatorial Optimization: Theory and Algorithms}, 6th ed., Springer, 2018. A rigorous graduate-level treatment of mathematical optimisation, graph algorithms, integer programming and approximation. \url{https://doi.org/10.1007/978-3-662-56039-6}.
+\item S. Dasgupta, C. H. Papadimitriou and U. V. Vazirani, \emph{Algorithms}, McGraw-Hill, 2006. A concise alternative introduction, especially chapters 8 and 9. Online materials: \url{https://cseweb.ucsd.edu/~dasgupta/book/}.
+\end{enumerate}
+A useful reading strategy is to study Garey and Johnson alongside Kleinberg and Tardos, applying each new concept to the expense-settlement problem.
+
+\subsection{Quantum optimisation}
+\begin{enumerate}
+\item D-Wave documentation, \emph{QUBOs and Ising Models}: \url{https://docs.dwavequantum.com/en/latest/quantum_research/qubo_ising.html}.
+\item IBM Quantum, Qiskit tutorial on the Quantum Approximate Optimisation Algorithm: \url{https://qiskit.qotlabs.org/docs/tutorials/quantum-approximate-optimization-algorithm}.
+\end{enumerate}
+
+\section{Conclusion}
+The minimum-payment settlement problem provides a particularly coherent starting point for a practical study of complexity theory. It generalises Partition, is strongly NP-hard, and supports both specialised exact algorithms and alternative mathematical formulations. Its QUBO representation provides a direct bridge to statistical mechanics, Ising models and quantum computing. The research question is not simply whether these formulations exist, but which methods work best, on what types of instance, and why.
+
+\paragraph{Scope of these notes.} This document consolidates the earlier discussion rather than providing a fresh repository audit or literature review. The reductions and mathematical formulations are presented with their assumptions; some explanatory proofs and conventions have been made explicit. The repository's implementation claims and complexity table reflect the earlier review, not newly executed tests. The QUBO and quantum formulations have not been implemented, simulated or benchmarked here. No claim of algorithmic novelty or quantum advantage is made.
+\end{document}
