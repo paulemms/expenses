@@ -35,36 +35,51 @@ in the case to arrive at a total net balance $b_i=\sum_e n_{e,i}$ for each
 person $i\in P$, where $P$ contains all payers and participants.
 Thus $\sum_{i\in P}b_i=0$.
 
-Define the set of non-zero total balances by
+Let $S$ be the set of people with non-zero net balances and $n$ its size,
 \[
-S=\{i\in P:b_i\ne0\}, \qquad n=|S|,
+S=\{i\in P:b_i\ne0\}, \qquad n=|S|.
 \]
-and the set function
+If we number the people in $S$ in input order, then one case of the settlement
+problem is determined by their net balance vector
+\[
+\boldsymbol{b}=(b_1,\ldots,b_n).
+\]
+Two different sets of expenses that produce the same
+balances lead to the same settlement problem.
+
+Define the set function
 \[
 s(M)=\sum_{i\in M}b_i, \qquad M\subseteq S, \quad \textrm{with}
 \quad s(S)=s(\varnothing)=0.
 \]
 
-Fix the input order of people;
-$p(M)$ denotes the first person in non-empty $M$. A zero-sum group is a
+Let $p(M)$ denote the first person in non-empty $M$. A zero-sum group is a
 non-empty set $G\subseteq S$ with $s(G)=0$. A zero-sum partition covers
 $S$ with disjoint such groups; $c$ is its maximum possible group count.
 For empty $S$, set $c=0$.
 
-A case settlement is a list of positive integer transfers between distinct
-people in $S$, satisfying
+A case settlement is a list of payments $(u_k,v_k,a_k)$ for $k=1,\ldots,t$.
+Payment $k$ sends a positive integer amount $a_k$ from $u_k$ to $v_k$,
+where $u_k,v_k\in S$ and $u_k\ne v_k$. Each person's net balance equals
+the total they receive minus the total they pay, so
 \[
- \operatorname{inflow}(i)-\operatorname{outflow}(i)=b_i.
+ b_i=\sum_{k:\,v_k=i}a_k-\sum_{k:\,u_k=i}a_k,\qquad i\in S.
 \]
-Transfers are unrestricted by the original expenses; zero-balance people
-are excluded. Each transfer counts as one payment, including repetitions.
+Payments are unrestricted by the original expenses. Each list entry
+counts as one payment, including repetitions.
 
-In particular, we can write a case using the integers to index participants
-and a vector $\boldsymbol{b}$ of total net balances:
+\paragraph{Example:} Alice pays $1000$, shared by
+Alice, Bob and Charlie in that order. Number them $1,2,3$, so $p_1=1$,
+$A_1=1000$ and $m_1=3$. Since $1000=333\cdot 3+1$, we have $q_1=333$
+and $r_1=1$. Alice's share is $334$, and Bob and Charlie each owe $333$.
+Thus $S=\{1,2,3\}$ and
 \[
-\boldsymbol b=(b_1,\ldots,b_n),\qquad b_i\ne 0,\qquad \sum_{i=1}^{n}b_i=0.
+\boldsymbol{b}=(1000-334,-333,-333)=(666,-333,-333).
 \]
-
+A settlement for this case consists of Bob and Charlie each paying Alice $333$, giving the two payments
+\[
+(u_1,v_1,a_1)=(2,1,333),\qquad (u_2,v_2,a_2)=(3,1,333).
+\]
 
 \section{Minimum number of payments to settle the debts}\label{sec:optimum}
 
