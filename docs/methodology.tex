@@ -1,48 +1,73 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb,booktabs}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
 \usepackage[margin=1in]{geometry}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\newtheoremstyle{examplestyle}{\topsep}{\topsep}{\normalfont}{}{\bfseries}{:}{ }{}
+\theoremstyle{examplestyle}
+\newtheorem*{example}{Example}
 \setlength{\emergencystretch}{3em}
-\title{Minimum-Payment Expense Settlement}
+\title{Introduction to Minimum-Payment Expense Settlement}
 \author{}
 \date{December 2026}
 \begin{document}
 \maketitle
+\begin{abstract}
+Shared expenses can be settled by straightforward bookkeeping. However,
+minimising the number of payments between participants leads to a difficult
+combinatorial optimisation problem. This problem is shown to be equivalent
+to partitioning the participants into the largest possible number of
+zero-sum groups. Exact algorithms are developed using dynamic programming, and
+their computational complexity is compared with that of heuristic methods.
+\end{abstract}
 
 \section{Shared Expense Problem}
-A single case of the shared expense problem contains a number of expenses enumerated
+The shared expense problem contains a number of expenses enumerated
 by $e$. Each expense consists of a payer $p_e$, an integer expense amount
-$A_e\geq 0$, and an ordered list of $m_e$ distinct participants in set $P_e$ who
-share that expense. The payer does not need to be in the list of participants.
-All amounts are dimensionless integers representing whole monetary units such as pence.
+$A_e\geq 0$, and an ordered set $P_e$ of $m_e$ distinct participants who
+share that expense. The payer may also belong to $P_e$.
+All amounts are dimensionless integers representing whole monetary units such as pence. Multiple
+cases of the problem can be treated independently.
 
-For each expense put $A_e=q_e m_e+r_e$, where $q_e$ is shared amongst all
+For each expense put
+\[
+A_e=q_e m_e+r_e,
+\]
+where $q_e$ is shared amongst all
 participants and $r_e$ is the remainder $0\leq r_e<m_e$, which is shared amongst
 the first $r_e$ participants. Thus, credit the payer with $A_e$; debit the first
 $r_e$ participants with $q_e+1$ each and the others with $q_e$ each. The debits
-sum to $A_e$. Let $n_{e,i}$ be the balance change for person $i$ from expense
+sum to $A_e$.
+
+Let $n_{e,i}$ be the balance change for person $i$ from expense
 $e$, taking $n_{e,i}=0$ for anyone not involved. Including the payer,
-$\sum_{i\in P_e\cup\{p_e\}}n_{e,i}=0$. Positive balances receive payments;
-negative balances make them. Each expense is processed independently in this
-way. Often, the participants in each expense are the same but the method does
-not require this.
+\[
+\sum_{i\in P_e\cup\{p_e\}}n_{e,i}=0.
+\]
+Each expense is processed independently in this way. Often, the participants
+in each expense are the same but the method does not require this.
 
-The net balances are then summed across all expenses
-in the case to arrive at a total net balance $b_i=\sum_e n_{e,i}$ for each
-person $i\in P$, where $P$ contains all payers and participants.
-Thus $\sum_{i\in P}b_i=0$.
+Let $P$ contain all payers and participants. For each person $i\in P$,
+summing their balance changes across all expenses gives the total net balance
+\[
+b_i=\sum_e n_{e,i}.
+\]
+A person with $b_i>0$ is owed money, and a person with $b_i<0$ owes money.
+Since the balance changes for each expense sum to zero,
+\[
+\sum_{i\in P}b_i=0.
+\]
 
-Let $S$ be the set of people with non-zero net balances and $n$ its size,
+We can remove people with zero net balance from the problem because they do not need settling.
+Define the set
 \[
 S=\{i\in P:b_i\ne0\}, \qquad n=|S|.
 \]
-If we number the people in $S$ in input order, then one case of the settlement
-problem is determined by their net balance vector
+If we number the people in $S$ in input order then their net balance vector is
 \[
-\boldsymbol{b}=(b_1,\ldots,b_n).
+\boldsymbol{b}=(b_1,\ldots,b_n), \quad b_i\neq 0, \quad \sum_{i=1}^n b_i=0.
 \]
 Two different sets of expenses that produce the same
 balances lead to the same settlement problem.
@@ -58,7 +83,7 @@ non-empty set $G\subseteq S$ with $s(G)=0$. A zero-sum partition covers
 $S$ with disjoint such groups; $c$ is its maximum possible group count.
 For empty $S$, set $c=0$.
 
-A case settlement is a list of payments $(u_k,v_k,a_k)$ for $k=1,\ldots,t$.
+A settlement is a list of payments $(u_k,v_k,a_k)$ for $k=1,\ldots,t$.
 Payment $k$ sends a positive integer amount $a_k$ from $u_k$ to $v_k$,
 where $u_k,v_k\in S$ and $u_k\ne v_k$. Each person's net balance equals
 the total they receive minus the total they pay, so
@@ -68,18 +93,21 @@ the total they receive minus the total they pay, so
 Payments are unrestricted by the original expenses. Each list entry
 counts as one payment, including repetitions.
 
-\paragraph{Example:} Alice pays $1000$, shared by
+\begin{example}
+Alice pays an expense of $10$ that must be shared by
 Alice, Bob and Charlie in that order. Number them $1,2,3$, so $p_1=1$,
-$A_1=1000$ and $m_1=3$. Since $1000=333\cdot 3+1$, we have $q_1=333$
-and $r_1=1$. Alice's share is $334$, and Bob and Charlie each owe $333$.
+$A_1=10$ and $m_1=3$. Since $10=3\cdot 3+1$, we have $q_1=3$
+and $r_1=1$. Since Alice is listed first, the remaining unit is allocated
+to her. Alice's share is therefore $4$, and Bob and Charlie each owe $3$.
 Thus $S=\{1,2,3\}$ and
 \[
-\boldsymbol{b}=(1000-334,-333,-333)=(666,-333,-333).
+\boldsymbol{b}=(10-4,-3,-3)=(6,-3,-3).
 \]
-A settlement for this case consists of Bob and Charlie each paying Alice $333$, giving the two payments
+A settlement consists of Bob and Charlie each paying Alice $3$, giving the two payments
 \[
-(u_1,v_1,a_1)=(2,1,333),\qquad (u_2,v_2,a_2)=(3,1,333).
+(u_1,v_1,a_1)=(2,1,3),\qquad (u_2,v_2,a_2)=(3,1,3).
 \]
+\end{example}
 
 \section{Minimum number of payments to settle the debts}\label{sec:optimum}
 
@@ -179,6 +207,35 @@ leads to a call on $\{C,D\}$, then the empty set: two groups.
 Choosing all four as one group gives only one. The best partition needs
 $4-2=2$ payments: $B$ pays $A$ 5 and $D$ pays $C$ 3.
 
+With $k>0$ people remaining, a call tests $2^{k-1}$ candidate groups.
+Each must contain the first person, and each of the other $k-1$ people
+can be included or excluded. The implementation scans all $n$ balances
+to sum each candidate. Different choices of earlier groups can lead to
+the same remaining subset, so the search can repeat this work.
+
+To bound the number of calls, label each person by the order in which
+their group was chosen, using zero for anyone still unassigned. These
+labels identify the path to the call. Each of the $n$ labels has at most
+$n+1$ possible values, so there are at most $(n+1)^n$ calls. At
+$O(n2^n)$ work per call, this gives an upper bound of $2^{O(n\log n)}$
+on the total time.
+
+For a lower bound, take $m$ people with balance $+1$ and $m$ with
+balance $-1$. The search visits all $m!$ ways of pairing each creditor
+with a debtor. For odd $n=2m+1$, split one $+1$ balance into $+2$ and
+$-1$. Keeping these two people together preserves all $m!$ partitions.
+At least half the factors in $m!$ are at least $m/2$, so
+$\log_2(m!)\geq (m/2)\log_2(m/2)$.
+
+The worst-case running time is $2^{\Theta(n\log n)}$, where $\Theta$
+denotes a tight asymptotic bound, meaning the exponent grows as $n\log n$
+up to constant factors.
+
+Each recursive step removes at least two people,
+so the stack has at most $\lfloor n/2\rfloor+1$ calls. Each call stores
+a constant number of masks. The current and best partitions each store
+one mask per group, giving $O(n)$ auxiliary space overall.
+
 \subsection{Cached subsets (\texttt{exact1})}\label{sec:exact1}
 For every subset $M$, let $D(M)$ be the maximum number of disjoint
 zero-sum groups contained in $M$, allowing people to remain unused.
@@ -205,6 +262,27 @@ Consequently a group parent is selected, and removing it preserves zero
 total. Following parents from $S$ therefore recovers a complete maximum
 partition. This reconstruction guarantee applies to zero-sum inputs.
 
+The algorithm computes $D(M)$ once for each of the $2^n$ subsets of $S$.
+For a subset $M$ of size $k$, it tests every candidate group $T\subseteq M$
+containing $p(M)$. Each of the other $k-1$ people can independently be
+included or excluded, giving $2^{k-1}$ candidates. There are $\binom{n}{k}$
+subsets of size $k$, so by the binomial theorem the total number of
+candidate checks is
+\[
+ \sum_{k=1}^{n}\binom{n}{k}2^{k-1}
+ = \frac{(1+2)^n-1}{2}
+ = \frac{3^n-1}{2}.
+\]
+Each check uses one lookup in the precomputed set of zero-sum masks.
+If $T$ sums to zero, the algorithm also reads $D(M\setminus T)$ and
+adds one for $T$. With constant-time lookups, each check takes $O(1)$
+time. Leaving $p(M)$ unused costs one additional lookup per nonempty
+subset. Precomputing the zero-sum masks
+takes $O(n2^n)$ time to scan all $n$ positions for each mask. The
+candidate checks therefore dominate, giving $O(3^n)$ total time.
+The zero-sum masks, cached counts and parent pointers each require at
+most one entry per subset, giving $O(2^n)$ space.
+
 \subsection{Cached prefix counts (\texttt{exact2})}\label{sec:exact2}
 Let $F(M)$ be the maximum number of nonempty zero-sum prefixes in any
 ordering of $M$. Initialize the empty state and, for nonempty $M$,
@@ -228,14 +306,27 @@ group whenever the remaining set sums to zero. This recovers a maximum
 partition. An equivalent method is described in the official AtCoder
 editorial~\cite{atcoder2025}.
 
+Both cached methods solve one subproblem for each of the $2^n$ subsets.
+For a subset $M$ of size $k$, \texttt{exact1} tests $2^{k-1}$ candidate
+groups. Choosing who comes last in the ordering reduces the work per
+subset to $k$ choices in \texttt{exact2}, one for each person in $M$.
+Each person belongs to $2^{n-1}$ subsets because
+any combination of the other $n-1$ people can join them. Counting the
+choices of last person across all subsets gives
+\[
+ \sum_{k=1}^{n}\binom{n}{k}k = n2^{n-1}.
+\]
+Each choice requires one lookup of $F(M\setminus\{i\})$ and a comparison.
+Computing $s(M)$ from a cached sum takes constant time per nonempty
+subset. The total time is therefore $O(n2^n)$. Storing a sum, a prefix
+count and a parent pointer for each subset takes $O(2^n)$ space.
+
 \section{Heuristic algorithms}
 \subsection{Smallest groups first (\texttt{smallest\_first})}\label{sec:smallest-first}
-The method tries to form as many zero-sum groups as possible by
-choosing small groups first. It considers pairs of people with non-zero
-balances, then triples, then larger groups. Within each size it considers
-combinations in input order. It accepts a group if its balances sum to
-zero and all its members are still unassigned. Each choice is permanent.
-The selected groups are then settled separately.
+The method first lists all zero-sum subsets in increasing order of size,
+starting with pairs. Within each size, combinations follow input order.
+It then accepts each group whose members are all still unassigned.
+Each choice is permanent. The selected groups are settled separately.
 
 The groups cover $S$ because any people left over would themselves form
 a zero-sum group that the heuristic would have accepted. Each selected
@@ -253,6 +344,23 @@ $5$, giving seven payments in total. Choosing two groups of $(2,-1,-1)$
 and one of $(5,-4,-1)$ takes six payments. This is optimal because
 every zero-sum group in this example needs at least three people.
 
+\begin{samepage}
+Even when all selected groups are pairs, every subset of size $k\geq 2$
+is tested. Each of the $\binom{n}{k}$ tests at size $k$ sums $k$ balances,
+so the total number of balance lookups is
+\[
+ \sum_{k=2}^{n} k\binom{n}{k}=n(2^{n-1}-1).
+\]
+The equality follows because each person occurs once with every
+nonempty subset of the other $n-1$ people.
+\end{samepage}
+
+Let $Z$ be the number of zero-sum subsets found. Sorting them by size
+takes at most $O(Z\log Z)$ time, and checking them for overlap with
+previously selected groups takes $O(nZ)$ time. Since $Z\leq 2^n$, the
+total time is $O(n2^n)$. Each stored subset contains at most $n$ names,
+so the space required is $O(nZ)$, bounded above by $O(n2^n)$.
+
 \subsection{Largest debt to largest credit (\texttt{greedy})}\label{sec:greedy}
 In each iteration, select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
 Transfer $a=\min(-b_i,b_j)$ from $i$ to $j$, then update
@@ -263,10 +371,6 @@ Repeat until all balances are zero. Each payment clears at least one
 balance, and the final payment clears two. Thus $n>0$ active balances
 require at most $n-1$ payments.
 
-The implementation selects people using two min-heaps, ordered by $b_i$
-for debtors and $-b_j$ for creditors. Each iteration removes both selected
-entries and reinserts the person with a non-zero remaining balance, if any.
-
 This method can be suboptimal: $(8,7,6,-9,-8,-4)$ produces five payments,
 although the groups $\{8,-8\}$ and $\{7,6,-9,-4\}$ need only four.
 Using \eqref{eq:debtor-creditor-bound}, for nonempty input
@@ -276,14 +380,18 @@ Using \eqref{eq:debtor-creditor-bound}, for nonempty input
  \qquad t-t_{\min}\leq c-1.
 \]
 
-\section{Payment generation, cost, and dispatch}\label{sec:comparison}
-The partition methods settle each group using \path{_settle}, which
-matches the smallest outstanding debt to the largest credit.
-It transfers $a=\min(-b_i,b_j)>0$, adds $a$ to the debtor's residual
-balance, and subtracts it from the creditor's. Repeated scans cost
-$O(k^2)$ per $k$-person group, or $O(n^2)$ overall. Heap greedy instead
-matches the largest debt and credit across everyone. Scan ties follow
-group iteration order; heap ties follow person names.
+Two min-heaps are built in $O(n)$ time, one ordered by $b_i$ for
+debtors and the other by $-b_j$ for creditors. Each payment removes
+one entry from each heap. At most one of the two entries is reinserted
+with an updated balance. Each removal or insertion costs $O(\log n)$ time.
+Since $t\leq n-1$, the total time is $O(n+t\log n)=O(n\log n)$.
+The heaps together hold at most $n$ entries and the payment list has
+length $t$, giving $O(n)$ space.
+
+\subsection{Comparison of exact and heuristic methods}\label{sec:comparison}
+The bounds below include payment generation from $n$ non-zero balances.
+They assume constant-time word operations and lookups. In Python, the
+cost of integer arithmetic also depends on the bit lengths involved.
 
 \begin{center}
 \begin{tabular}{@{}llll@{}}
@@ -298,31 +406,33 @@ Method & Worst-case time & Space & Minimum guaranteed \\
 \bottomrule
 \end{tabular}
 \end{center}
-For \texttt{exact0}, partial set partitions bound the search by
-$2^{O(n\log n)}$; $m!$ pairings of $m$ balances $+1$ with $m$ balances
-$-1$ give the matching lower order in the exponent.
-The DP transition counts are $(3^n-1)/2$ for \texttt{exact1} and
-$n2^{n-1}$ for \texttt{exact2}. The \texttt{smallest\_first} method stores explicit subsets;
-for $Z$ stored groups, sorting costs at most $O(Z\log Z)$.
-These bounds include group settlement and count constant-cost word
-operations; Python integer costs also depend on bit lengths.
-Balance computation adds $O(L)$ time and $O(N)$ space, where $L$ counts
-expenses plus participant entries and $N$ counts distinct people.
 
-\path{settle_expenses} computes balances, removes zeros, and dispatches
-by method. The default \texttt{auto} uses \texttt{exact2} through 18 active
-people; above the configurable threshold it warns and uses \texttt{greedy}.
-Explicit methods bypass the threshold; their resource costs still apply.
-The threshold is a default, not a measured runtime guarantee.
-Unknown methods raise \texttt{ValueError}, including on empty inputs.
+\section{Implementation}\label{sec:implementation}
+\path{parse_csv} validates expenses and groups rows by \texttt{case\_id}.
+Direct callers of \path{settle_expenses} supply valid expenses for one
+case. An unknown method raises \texttt{ValueError} even on empty input.
 
-\path{parse_csv} validates expenses and groups rows by \texttt{case\_id};
-cases are independent. Direct Python callers must supply valid expenses.
-Payments have keys \texttt{sender}, \texttt{recipient}, and \texttt{amount}.
-The remaining-people branch is defensive because all partition methods
-cover everyone. Tests compare exact methods on small exhaustive
-and randomized cases, verify final balances, and include counterexamples
-for both \texttt{smallest\_first} and \texttt{greedy}.
+For each case, \path{settle_expenses} calls \path{net_balances} and
+removes zero balances. This takes $O(L)$ time and $O(N)$ space, where
+$L$ counts expenses plus participant entries and $N$ counts distinct
+people.
+
+By default, \texttt{auto} selects \texttt{exact2} for up to 18 non-zero
+balances. Above this threshold it issues a warning and selects
+\texttt{greedy}. The \texttt{threshold} argument applies only to \texttt{auto}.
+
+The four partition methods pass each group to \path{_settle}. For each
+payment it scans the group for the smallest outstanding debt and the
+largest credit, breaking ties in group iteration order. These scans cost
+$O(k^2)$ for a group of size $k$ and $O(n^2)$ across all groups.
+As a safeguard, \path{_settle} is also called on any unassigned people.
+The \texttt{greedy} method calls \path{_greedy_settle_balances} directly,
+with ties broken by name.
+
+Each payment records the \texttt{sender}, \texttt{recipient} and
+\texttt{amount}. Tests check that payments clear all balances and compare
+the exact methods on small exhaustive and randomised cases. They also
+include counterexamples for both heuristics.
 
 \section{Research context}
 The debts' clearing literature~\cite{patcas2009,patcas2011} and Maximum Zero-Sum
@@ -386,44 +496,6 @@ Hultberg and Cardoso~\cite{hultberg1997} use \eqref{eq:optimum} in their
 teacher assignment model. Their exact algorithm branches on whether to
 include a candidate balanced group and uses an upper bound on the number
 of groups to prune the search.
-
-\subsection{Exact integer programming}
-The net balances determine the debtor set $D=\{i\in P:b_i<0\}$ and
-the creditor set $C=\{j\in P:b_j>0\}$. For each $(i,j)\in D\times C$,
-let $x_{ij}$ be the nonnegative integer amount $i$ pays $j$, and let
-$y_{ij}$ be binary. A positive payment requires $y_{ij}=1$, so minimizing
-the sum of these indicators gives the minimum number of payments.
-
-Minimize $\sum_{i\in D, j\in C}y_{ij}$ subject to
-\[
-\begin{aligned}
-  \sum_{j\in C}x_{ij} &= -b_i && \forall i\in D,\\
-  \sum_{i\in D}x_{ij} &= b_j && \forall j\in C,\\
-  x_{ij} &\leq \min(-b_i,b_j)y_{ij} && \forall (i,j)\in D\times C.
-\end{aligned}
-\]
-Mingozzi and Roberti~\cite{mingozzi2017} give another exact approach
-that matches payment patterns for sources and sinks.
-
-A branch-and-cut solver such as \href{https://highs.info/}{HiGHS} can use
-the \texttt{greedy} settlement as an initial upper bound on $t_{\min}$.
-The linear programming relaxation gives a lower bound. The solver can
-tighten this bound with valid inequalities and branch on whether a payment
-is allowed. It can discard a branch once its lower bound reaches the best
-known payment count.
-
-The official Python interface, \texttt{highspy}, is available from PyPI
-and conda-forge. \href{https://ergo-code.github.io/HiGHS/dev/interfaces/python/}{HiGHS Python documentation.}
-SciPy also provides access to HiGHS through \texttt{scipy.optimize.milp}.
-\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html}{SciPy documentation.}
-
-There are $|D||C|$ binary indicators. Branching on these alone gives at
-most $2^{|D||C|}$ leaves. At each leaf, the allowed payments are fixed,
-so feasibility can be checked in polynomial time by a network flow
-algorithm. Since $|D|+|C|=n$, the leaf count is at most
-$2^{\lfloor n^2/4\rfloor}$. This loose bound allows a much larger search
-than the $O(n2^n)$ time bound for \texttt{exact2}. A benchmark could test
-how much pruning reduces the time to prove optimality in practice.
 
 \subsection{Evolutionary search}
 P\u{a}tca\c{s} and Bartha~\cite{patcas2019} evolve participant orderings,
@@ -577,11 +649,6 @@ M. Lozano, F.~J. Rodriguez, D. Peralta, and C. Garc\'ia-Mart\'inez.
 Engineering Applications of Artificial Intelligence, 50:226--235, 2016.
 \url{https://doi.org/10.1016/j.engappai.2016.01.037}.
 Benchmark instances and executable: \url{https://sci2s.ugr.es/MCIP}.
-\bibitem{mingozzi2017}
-Aristide Mingozzi and Roberto Roberti.
-\emph{An Exact Algorithm for the Fixed Charge Transportation Problem Based on Matching Source and Sink Patterns}.
-Transportation Science, published online in 2017.
-\url{https://doi.org/10.1287/trsc.2017.0742}.
 \bibitem{patcas2009}
 Csaba P\u{a}tca\c{s}.
 \emph{On the debts' clearing problem}.

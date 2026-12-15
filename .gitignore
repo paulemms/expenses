@@ -11,6 +11,9 @@ gui/
 *.aux
 *.log
 *.pdf
+/docs/*.out
+/docs/*.synctex.gz
+/docs/*.toc
 /docs/solreview.*
 /docs/qwencoderreview.*
 .qwen/

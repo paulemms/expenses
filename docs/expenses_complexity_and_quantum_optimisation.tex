@@ -3,13 +3,13 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
 \usepackage[margin=25mm]{geometry}
-\usepackage{amsmath,amssymb,mathtools}
+\usepackage{amsmath,amssymb}
 \usepackage{booktabs,tabularx,array}
-\usepackage{microtype}
- \usepackage{xurl}
+\IfFileExists{microtype.sty}{\usepackage{microtype}}{}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{\usepackage{url}}
 \usepackage[hidelinks]{hyperref}
-\usepackage{enumitem}
-\setlist{nosep,topsep=5pt}
+\IfFileExists{enumitem.sty}{\usepackage{enumitem}\setlist{nosep,topsep=5pt}}{}
+\setlength{\emergencystretch}{2em}
 \newcommand{\ind}{\mathbf{1}}
 \newcommand{\bits}{\{0,1\}}
 \newcommand{\NP}{\mathrm{NP}}
@@ -23,16 +23,12 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-The problem of settling shared expenses with the fewest possible payments provides a concrete case study in computational complexity, combinatorial optimisation and algorithm design. These notes consolidate a discussion of the \texttt{expenses} repository: the equivalence between minimum-payment settlement and maximum-cardinality zero-sum partitioning, reductions from Partition and 3-Partition, exact and approximate algorithms, binary integer programming, quadratic unconstrained binary optimisation (QUBO), Ising Hamiltonians, quantum annealing and QAOA. The emphasis is on using the same mathematical problem to compare computational paradigms, rather than assuming that a new formulation necessarily yields a faster algorithm.
+The problem of settling shared expenses with the fewest possible payments provides a concrete case study in computational complexity, combinatorial optimisation and algorithm design. These notes consolidate a discussion of the \texttt{expenses} repository: the equivalence between minimum-payment settlement and maximum-cardinality zero-sum partitioning, reductions from Partition and 3-Partition, exact and approximate algorithms, integer linear programming, quadratic unconstrained binary optimisation (QUBO), Ising Hamiltonians, quantum annealing and QAOA. The emphasis is on using the same mathematical problem to compare computational paradigms, rather than assuming that a new formulation necessarily yields a faster algorithm.
 \end{abstract}
 \noindent Repository: \url{https://github.com/paulemms/expenses}
 
 \tableofcontents
 \newpage
-\section{Why this problem is interesting}
-A shared-expenses application can be viewed as ordinary bookkeeping, but its minimum-payment settlement component conceals a difficult combinatorial optimisation problem. It is easy to compute a feasible settlement. Finding a settlement that is guaranteed to use the smallest possible number of payments is much harder.
-
-The repository is therefore best understood as an applied mathematics and operations research project, rather than simply as an expense management application. It provides a coherent setting for studying mathematical abstraction, complexity classes, reductions, dynamic programming, exact exponential algorithms, approximation, heuristics, mathematical programming, statistical mechanics and quantum computation.
 
 \section{Mathematical abstraction}
 Let $b_i$ be the net balance of participant $i$, with a positive balance representing money to be received and a negative balance representing money to be paid. After removing participants with zero balance, write
@@ -56,7 +52,7 @@ Let $c_{\max}$ denote the largest number of disjoint zero-sum groups in a partit
 
 Conversely, within each zero-sum group, repeatedly match a debtor with a creditor and transfer the smaller of the two outstanding amounts. Each payment eliminates at least one outstanding balance, and the last payment eliminates two. Thus a group of size $k$ can be settled in at most $k-1$ payments. Applying this construction to an optimal partition gives at most $n-c_{\max}$ payments. The two bounds agree.\hfill$\square$
 
-\subsection{Example}
+\subsection{Example}\label{sec:settlement-example}
 Consider
 \[
 \boldsymbol b=(-8,8,-3,-7,4,6).
@@ -142,7 +138,7 @@ G(\varnothing)=0,\qquad G(S)=\max_{\substack{\varnothing\ne T\subseteq S\\ b(T)=
 \]
 Enumerating submasks across all masks gives the familiar $O(3^n)$ bound, since $\sum_{k=0}^n\binom nk2^k=3^n$.
 
-\subsection{The improved $O(n2^n)$ recurrence}
+\subsection{The improved \texorpdfstring{$O(n2^n)$}{O(n 2\string^n)} recurrence}
 The key idea in \texttt{exact2} is to consider zero-sum prefixes of orderings rather than explicitly enumerating candidate groups at every step. Let $F(S)$ be the maximum number of non-empty zero-sum prefixes attained by an ordering of the elements of $S$. Then
 \begin{equation}\label{eq:dp}
 \boxed{F(\varnothing)=0,\qquad
@@ -168,7 +164,11 @@ Cancelling pairs $b_i=-b_j$ can be removed without sacrificing optimality. If th
 
 Other directions discussed include randomised greedy matching, local search over partitions, simulated annealing, branch and bound, symmetry reduction and parameterised complexity. The existing exponential heuristic is especially worth comparing with cheaper approaches: it sacrifices guaranteed optimality while retaining exponential worst-case cost.
 
-\section{Binary integer programming}
+\section{Integer linear programming}
+The first two formulations maximise the number of zero-sum groups.
+The third minimises the number of payments directly. Their optimal
+values satisfy $P_{\min}=n-c_{\max}$ by~\eqref{eq:minpayments}.
+
 \subsection{Set partitioning formulation}
 Let $\Z$ be the family of all non-empty zero-sum subsets of participants. Introduce $z_S\in\bits$ for each $S\in\Z$. Then
 \begin{align}
@@ -185,7 +185,60 @@ Since every non-empty zero-sum group contains at least two participants, at most
 &\sum_{i=1}^{n}b_ix_{ij}=0 &&(j=1,\ldots,m),\\
 &y_j\le\sum_{i=1}^{n}x_{ij}\le ny_j &&(j=1,\ldots,m).
 \end{align}
-This provides a compact binary linear formulation, albeit with symmetry among the group labels. General-purpose integer programming offers an independent benchmark against the specialised dynamic programming algorithms.
+This provides a compact binary linear formulation, albeit with symmetry among the group labels.
+
+\subsection{Direct payment formulation}\label{sec:direct-payments}
+By the construction in the proof of~\eqref{eq:minpayments}, it suffices
+to consider payments from debtors to creditors. Let $D=\{i:b_i<0\}$ and
+$R=\{j:b_j>0\}$, with $|D|=d$ and $|R|=r$. For each pair $(i,j)\in D\times R$,
+let $p_{ij}$ be the non-negative integer amount that $i$ pays $j$, and let
+$u_{ij}\in\bits$ indicate whether that payment is allowed.
+\begin{equation}\label{eq:direct-payments}
+\begin{aligned}
+P_{\min}=\min\quad &\sum_{i\in D}\sum_{j\in R}u_{ij}\\
+\text{subject to}\quad &\sum_{j\in R}p_{ij}=-b_i &&(i\in D),\\
+&\sum_{i\in D}p_{ij}=b_j &&(j\in R),\\
+&p_{ij}\le \min(-b_i,b_j)\,u_{ij} &&(i\in D,\ j\in R).
+\end{aligned}
+\end{equation}
+The first two constraints settle every balance. The last caps each payment
+at the smaller of the debt and the credit, and forces $p_{ij}=0$ when
+$u_{ij}=0$. If $p_{ij}=0$, the solver can set $u_{ij}=0$ without affecting
+any balance. Hence the minimum counts exactly the positive payments.
+In the example in Section~\ref{sec:settlement-example}, four of the nine
+possible pairs carry payments, giving $P_{\min}=6-2=4$.
+
+This is a fixed-charge transportation problem with a unit charge per
+pair used. \hyperref[ref:mingozzi]{Mingozzi and Roberti} give an alternative
+exact method that matches payment patterns for sources and sinks.
+
+\subsection{Solution methods and computational complexity}
+For the direct payment model, the number of payments in a \texttt{greedy}
+settlement gives an initial upper bound on $P_{\min}$. Allowing real
+amounts and $0\le u_{ij}\le 1$ gives a linear programming relaxation whose
+minimum is a lower bound. A branch-and-cut solver can tighten this bound
+with inequalities valid for all integer solutions, then branch on
+$u_{ij}=0$ or $u_{ij}=1$. It can discard a branch when its lower bound
+reaches the best feasible payment count.
+
+Since $d+r=n$, branching on the $dr$ indicators alone gives at most
+$2^{dr}\le 2^{\lfloor n^2/4\rfloor}$ leaves. At each leaf the allowed pairs are fixed.
+A maximum-flow algorithm can check in polynomial time whether those pairs
+can carry the entire debt. Integer balances and capacities guarantee an
+integral flow whenever a settlement exists. This loose bound allows a
+much larger search than the $O(n2^n)$ dynamic programme in \texttt{exact2}.
+The model provides an independent benchmark for \texttt{exact2}. A practical
+comparison can record how many branches the solver prunes and how long
+each method takes to prove optimality.
+
+The optional module \path{settle_expenses_milp.py} implements
+\eqref{eq:direct-payments} using \href{https://highs.info/}{HiGHS} through
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html}{\texttt{scipy.optimize.milp}}.
+It leaves the initial solution to HiGHS and requests a zero relative
+optimality gap. It checks that the payments clear all balances and that
+their count matches the objective. The direct Python interface to HiGHS,
+\href{https://ergo-code.github.io/HiGHS/dev/interfaces/python/}{\texttt{highspy}},
+is available from PyPI and conda-forge.
 
 \section{Quadratic unconstrained binary optimisation}
 \subsection{A triangular representative encoding}
@@ -344,7 +397,7 @@ Method & Computational paradigm\\
 \texttt{exact1} & Subset dynamic programming\\
 \texttt{exact2} & Improved dynamic programming\\
 \texttt{greedy} & Classical heuristic\\
-Integer programming & Mathematical programming\\
+\texttt{settle\_expenses\_milp} & Integer linear programming\\
 QUBO & Binary quadratic optimisation\\
 Simulated annealing & Classical statistical mechanics\\
 Quantum annealing & Adiabatic quantum computation\\
@@ -352,7 +405,7 @@ QAOA & Gate-based quantum computation\\
 \bottomrule
 \end{tabularx}
 \end{center}
-A sensible sequence is to implement the QUBO encoding, validate it against \texttt{exact2} and an independent integer programming solver, then compare classical QUBO heuristics before attempting small quantum simulations or physical quantum hardware.
+A sensible sequence is to implement the QUBO encoding, validate it against \texttt{exact2} and \texttt{settle\_expenses\_milp}, then compare classical QUBO heuristics before attempting small quantum simulations or physical quantum hardware.
 
 \subsection{Experimental design}
 Rather than testing only random instances of increasing size, investigate how the structure of a problem influences its computational difficulty.
@@ -385,6 +438,7 @@ The name \texttt{expenses} is simple but may obscure the mathematical content. A
 \item J. Kleinberg and \'{E}. Tardos, \emph{Algorithm Design}, Pearson, 2005. Particularly useful chapters cover greedy algorithms, dynamic programming, NP and computational intractability, extending tractability, approximation, local search and randomised algorithms. Teaching materials: \url{https://www.cs.princeton.edu/~wayne/kleinberg-tardos/}.
 \item B. Korte and J. Vygen, \emph{Combinatorial Optimization: Theory and Algorithms}, 6th ed., Springer, 2018. A rigorous graduate-level treatment of mathematical optimisation, graph algorithms, integer programming and approximation. \url{https://doi.org/10.1007/978-3-662-56039-6}.
 \item S. Dasgupta, C. H. Papadimitriou and U. V. Vazirani, \emph{Algorithms}, McGraw-Hill, 2006. A concise alternative introduction, especially chapters 8 and 9. Online materials: \url{https://cseweb.ucsd.edu/~dasgupta/book/}.
+\item\label{ref:mingozzi} A. Mingozzi and R. Roberti, \emph{An Exact Algorithm for the Fixed Charge Transportation Problem Based on Matching Source and Sink Patterns}. Transportation Science, published online in 2017. \url{https://doi.org/10.1287/trsc.2017.0742}.
 \end{enumerate}
 A useful reading strategy is to study Garey and Johnson alongside Kleinberg and Tardos, applying each new concept to the expense-settlement problem.
 

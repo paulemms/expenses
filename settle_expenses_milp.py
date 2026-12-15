@@ -1,4 +1,4 @@
-"""Minimum-payment settlement with SciPy's mixed-integer solver."""
+"""Implement the 'Direct payment formulation' from the expenses complexity notes."""
 
 from itertools import product
 from sys import float_info
@@ -12,7 +12,11 @@ from settle_expenses import Expense, Payment, net_balances
 
 
 def settle_expenses_milp(expenses: List[Expense]) -> List[Payment]:
-    """Return a minimum-payment settlement using mixed integer linear programming"""
+    """Minimise the number of debtor-to-creditor payments using SciPy and HiGHS.
+
+    Raise ValueError for balances outside the exact integer range of a double
+    and RuntimeError if the solver fails or the settlement is inconsistent.
+    """
     balances = net_balances(expenses)
     if any(abs(balance) > 2 ** float_info.mant_dig for balance in balances.values()):
         raise ValueError("Balances exceed the exact integer range of SciPy's double precision")
@@ -28,7 +32,8 @@ def settle_expenses_milp(expenses: List[Expense]) -> List[Payment]:
     pair_count = debtor_count * creditor_count
     variable_count = 2 * pair_count
 
-    # Each payment column contributes to its debtor, creditor, and linking rows.
+    # Columns hold amounts p_ij followed by indicators u_ij in the same pair order.
+    # Each pair adds a linking row p_ij <= min(-b_i, b_j) * u_ij.
     capacities = np.minimum.outer(supplies, demands)
     rows = []
     columns = []
