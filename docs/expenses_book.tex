@@ -1,0 +1,1987 @@
+% Standalone book edition. Run pdfLaTeX twice, or until references settle.
+% The cover uses the native PDF drawing commands supported by pdfLaTeX.
+\documentclass[11pt,oneside,openany]{book}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[scaled=.92]{helvet}
+\usepackage[paperwidth=7in,paperheight=9.5in,hmargin=.90in,
+            top=.94in,bottom=.91in,headheight=16pt,headsep=15pt,footskip=31pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array}
+\usepackage{graphicx,xcolor,microtype,xurl}
+\usepackage{hyperref}
+
+\definecolor{Ink}{HTML}{102B37}
+\definecolor{Sea}{HTML}{006E67}
+\definecolor{Grey}{HTML}{47616A}
+\definecolor{Hairline}{HTML}{B6CCCA}
+\definecolor{Ivory}{HTML}{FFF6DD}
+\definecolor{Mint}{HTML}{82E6CA}
+\newcommand{\booksubtitle}{From dinner to quantum optimisation}
+\newcommand{\bookauthor}{GPT-6.3 Astra}
+\newcommand{\bookcredit}{Conducted by Paul Emms}
+\author{\bookauthor}
+\hypersetup{pdftitle={Settling Up},pdfauthor={\bookauthor},
+  pdfsubject={\booksubtitle. \bookcredit},
+  colorlinks=true,linkcolor=Sea,citecolor=Sea,urlcolor=Sea,bookmarksopen=true,
+  bookmarksopenlevel=0,bookmarksnumbered=true,pdfdisplaydoctitle=true}
+\urlstyle{tt}
+\setlength{\emergencystretch}{2.4em}
+\setlength{\parindent}{1.25em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\PP}{\mathrm{P}}
+\newcommand{\BQP}{\mathrm{BQP}}
+\newcommand{\PSPACE}{\mathrm{PSPACE}}
+\newcommand{\Z}{\mathcal{Z}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Page furniture and chapter hierarchy.
+\newcommand{\eyebrow}[1]{{\sffamily\bfseries\footnotesize\textls[145]{\MakeUppercase{#1}}}}
+\newcommand{\fineRule}{\textcolor{Hairline}{\rule{\linewidth}{.5pt}}}
+\makeatletter
+\def\ps@bookpages{%
+  \def\@oddhead{\vbox{\hbox to \textwidth{\color{Grey}\eyebrow{Settling Up}%
+        \hfill\small\sffamily\leftmark}\vskip3pt\hbox{\fineRule}}}%
+  \def\@oddfoot{\hfill{\small\sffamily\bfseries\color{Sea}\thepage}}%
+  \let\@evenhead\@oddhead\let\@evenfoot\@oddfoot}
+\def\ps@plain{\ps@bookpages\let\@oddhead\@empty\let\@evenhead\@empty}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\sectionmark}[1]{}
+\def\@makechapterhead#1{%
+  {\parindent\z@\raggedright
+   {\color{Sea}\eyebrow{Chapter \thechapter}}\par
+   \vspace{3pt}\fineRule\par\vspace{9pt}
+   {\color{Ink}\fontsize{28}{31}\selectfont #1\par}\nobreak\vspace{17pt}}}
+\def\@makeschapterhead#1{%
+  {\parindent\z@\raggedright
+   {\color{Ink}\fontsize{28}{32}\selectfont #1\par}\nobreak
+   \vspace{2pt}\fineRule\par\nobreak\vspace{12pt}}}
+\renewcommand{\section}{\@startsection{section}{1}{0pt}%
+  {-3ex plus -.8ex minus -.2ex}{1.1ex plus .15ex}%
+  {\normalfont\sffamily\bfseries\Large\raggedright\color{Ink}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}%
+  {-2.4ex plus -.6ex minus -.2ex}{.8ex plus .15ex}%
+  {\normalfont\sffamily\bfseries\large\raggedright\color{Sea}}}
+\renewcommand{\@seccntformat}[1]{\textcolor{Sea}{\csname the#1\endcsname}\enspace}
+\renewcommand*\l@section{\@dottedtocline{1}{1.55em}{2.35em}}
+\renewcommand*\l@chapter[2]{%
+  \addpenalty{-\@highpenalty}\vskip.64em
+  \begingroup\normalsize\sffamily\bfseries\color{Ink}\parindent0pt
+  \def\numberline##1{\makebox[1.28em][l]{\color{Sea}##1}}%
+  \noindent #1\hfill #2\par\nobreak\vskip.1em\endgroup}
+\makeatother
+\newcommand{\lead}[1]{\noindent{\large\color{Ink}#1\par}\medskip}
+\newcommand{\aside}[1]{\par\medskip\noindent
+  {\sffamily\bfseries\color{Sea}#1}\enspace\ignorespaces}
+\newcommand{\booksection}[1]{%
+  \chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{}}
+
+% All possible steps in a running total of (8,7,6,-9,-8,-4).
+% A point is (70 times the prefix length, 8 times the balance), in bp.
+% Complementary subsets give the right half by a half-turn about (210,0).
+\newcommand{\halfplot}{%
+  0.24 0.39 0.44 RG .52 w
+    0 0 m 70 64 l 0 0 m 70 56 l 0 0 m 70 48 l 0 0 m 70 -72 l
+    0 0 m 70 -64 l 0 0 m 70 -32 l
+    70 64 m 140 120 l 70 64 m 140 112 l 70 64 m 140 -8 l 70 64 m 140 0 l
+    70 64 m 140 32 l 70 56 m 140 120 l 70 56 m 140 104 l 70 56 m 140 -16 l
+    70 56 m 140 -8 l 70 56 m 140 24 l 70 48 m 140 112 l 70 48 m 140 104 l
+    70 48 m 140 -24 l 70 48 m 140 -16 l 70 48 m 140 16 l 70 -72 m 140 -8 l
+    70 -72 m 140 -16 l 70 -72 m 140 -24 l 70 -72 m 140 -136 l 70 -72 m 140 -104 l
+    70 -64 m 140 0 l 70 -64 m 140 -8 l 70 -64 m 140 -16 l 70 -64 m 140 -136 l
+    70 -64 m 140 -96 l 70 -32 m 140 32 l 70 -32 m 140 24 l 70 -32 m 140 16 l
+    70 -32 m 140 -104 l 70 -32 m 140 -96 l
+    140 120 m 210 168 l 140 120 m 210 48 l 140 120 m 210 56 l 140 120 m 210 88 l
+    140 112 m 210 168 l 140 112 m 210 40 l 140 112 m 210 48 l 140 112 m 210 80 l
+    140 104 m 210 168 l 140 104 m 210 32 l 140 104 m 210 40 l 140 104 m 210 72 l
+    140 -8 m 210 48 l 140 -8 m 210 40 l 140 -8 m 210 -72 l 140 -8 m 210 -40 l
+    140 -16 m 210 48 l 140 -16 m 210 32 l 140 -16 m 210 -80 l 140 -16 m 210 -48 l
+    140 -24 m 210 40 l 140 -24 m 210 32 l 140 -24 m 210 -88 l 140 -24 m 210 -56 l
+    140 0 m 210 56 l 140 0 m 210 48 l 140 0 m 210 -72 l 140 0 m 210 -32 l
+    140 -8 m 210 56 l 140 -8 m 210 -80 l 140 -16 m 210 40 l 140 -16 m 210 -88 l
+    140 -136 m 210 -72 l 140 -136 m 210 -80 l 140 -136 m 210 -88 l 140 -136 m 210 -168 l
+    140 32 m 210 88 l 140 32 m 210 80 l 140 32 m 210 -40 l 140 32 m 210 -32 l
+    140 24 m 210 88 l 140 24 m 210 72 l 140 24 m 210 -48 l 140 24 m 210 -40 l
+    140 16 m 210 80 l 140 16 m 210 72 l 140 16 m 210 -56 l 140 16 m 210 -48 l
+    140 -104 m 210 -40 l 140 -104 m 210 -48 l 140 -104 m 210 -56 l 140 -104 m 210 -168 l
+    140 -96 m 210 -32 l 140 -96 m 210 -40 l 140 -96 m 210 -48 l 140 -96 m 210 -168 l
+  S 0.40 0.56 0.59 RG 2.4 w 1 J
+    0 0 m 0 0 l
+    70 -72 m 70 -72 l 70 -64 m 70 -64 l 70 -32 m 70 -32 l 70 48 m 70 48 l 70 56 m 70 56 l
+    70 64 m 70 64 l
+    140 -136 m 140 -136 l 140 -104 m 140 -104 l 140 -96 m 140 -96 l 140 -24 m 140 -24 l 140 -16 m 140 -16 l
+    140 -8 m 140 -8 l 140 0 m 140 0 l 140 16 m 140 16 l 140 24 m 140 24 l 140 32 m 140 32 l
+    140 104 m 140 104 l 140 112 m 140 112 l 140 120 m 140 120 l
+    210 -168 m 210 -168 l 210 -88 m 210 -88 l 210 -80 m 210 -80 l 210 -72 m 210 -72 l 210 -56 m 210 -56 l
+    210 -48 m 210 -48 l 210 -40 m 210 -40 l 210 -32 m 210 -32 l 210 32 m 210 32 l 210 40 m 210 40 l
+    210 48 m 210 48 l 210 56 m 210 56 l 210 72 m 210 72 l 210 80 m 210 80 l 210 88 m 210 88 l
+    210 168 m 210 168 l
+  S}
+\newcommand{\coverplot}{%
+  \pdfliteral{q
+    q \halfplot\space Q
+    q -1 0 0 -1 420 0 cm \halfplot\space Q
+    .51 .65 .68 RG .75 w -42 0 m 462 0 l S
+    1 j 1 J 3.4 w
+    1 .64 .36 RG 0 0 m 70 -64 l 140 0 l S
+    .51 .90 .79 RG 140 0 m 210 56 l 280 104 l 350 32 l 420 0 l S
+    10 w 1 .64 .36 RG 70 -64 m 70 -64 l S
+    .51 .90 .79 RG 210 56 m 210 56 l 280 104 m 280 104 l 350 32 m 350 32 l S
+    15 w 1 .965 .865 RG 0 0 m 0 0 l 140 0 m 140 0 l 420 0 m 420 0 l S
+    7 w .063 .169 .216 RG 0 0 m 0 0 l 140 0 m 140 0 l 420 0 m 420 0 l S
+  Q}}
+\newcommand{\bookcover}{%
+  \thispagestyle{empty}\pagecolor{Ink}%
+  \AddToHookNext{shipout/background}{%
+    \setlength{\unitlength}{1bp}%
+    \put(42,-61){\color{Mint}\eyebrow{The mathematics of shared expenses}}%
+    \put(40,-166){\color{Ivory}\resizebox{420bp}{!}{Settling \textit{Up}}}%
+    \put(43,-222){\color{Ivory}\sffamily\fontsize{17}{21}\selectfont
+      \booksubtitle}%
+    \put(43,-255){\color{Ivory}\sffamily\fontsize{13}{16}\selectfont
+      By \textbf{\bookauthor}}%
+    \put(43,-274){\color{Ivory}\sffamily\fontsize{13}{16}\selectfont
+      \bookcredit}%
+    \put(42,-467){\coverplot}}%
+  \null\clearpage\nopagecolor}
+
+% The highlighted ordering on the cover, enlarged and labelled for Chapter 1.
+\newcommand{\prefixplot}{%
+  \begin{center}
+  \setlength{\unitlength}{1bp}
+  \begin{picture}(360,130)
+    \put(12,55){\pdfliteral{q
+      .66 .77 .76 RG .65 w -8 0 m 344 0 l S
+      1 J 1 j 2 w .65 .265 .145 RG 0 0 m 56 -32 l 112 0 l S
+      5.6 w 56 -32 m 56 -32 l S
+      2 w 0 .43 .40 RG 112 0 m 168 28 l 224 52 l 280 16 l 336 0 l S
+      5.6 w 168 28 m 168 28 l 224 52 m 224 52 l 280 16 m 280 16 l S
+      8 w .063 .169 .216 RG 0 0 m 0 0 l 112 0 m 112 0 l 336 0 m 336 0 l S
+    Q}}
+    \small\sffamily\color{Ink}
+    \put(12,68){\makebox(0,0){Start}}
+    \put(68,10){\makebox(0,0){E\ \ $-8$}}
+    \put(124,42){\makebox(0,0){A\ \ $0$}}
+    \put(176,97){\makebox(0,0){B\ \ $7$}}
+    \put(236,120){\makebox(0,0){C\ \ $13$}}
+    \put(305,84){\makebox(0,0){D\ \ $4$}}
+    \put(348,42){\makebox(0,0){F\ \ $0$}}
+  \end{picture}\par
+  \end{center}}
+
+\begin{document}
+\pagestyle{bookpages}
+\pagenumbering{Alph}
+\bookcover
+\frontmatter
+\pdfbookmark[0]{Contents}{contents}
+\begingroup
+\small
+\tableofcontents
+\endgroup
+\enlargethispage{\baselineskip} % Keep the cover note with the contents.
+
+\vfill
+\noindent{\color{Sea}\eyebrow{On the cover}}\par
+\smallskip
+\noindent{\small\color{Grey}
+Each step adds one friend's balance to a running total. The fine lines
+show the possible steps across all $720$ orders of the six friends.
+The highlighted path returns to zero twice. Those two returns explain
+why the friends need four payments. See page~\pageref{sec:exact2}.\par}
+
+\booksection{Four payments or five?}\label{opening}
+\lead{Six friends have kept a careful record of who paid for whom in a number
+of shared expenses.
+They can settle up by making five transfers. One of them
+thinks four will do. How could they tell whether three would be enough?}
+
+\noindent
+For simplicity, call the friends A to F and count money in whole units.
+A paid 8 for D. B paid 1 for D and 6 for E. C paid 2 for E and 4 for F.
+If everyone simply repays the person who covered their expense, the five
+transfers will clear the ledger.
+
+What matters to each friend is the total they receive less the total
+they pay. The three people who paid the bills are owed 21 between them.
+The other three owe exactly that amount.
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+Person & A & B & C & D & E & F\\
+\midrule
+Net balance & $+8$ & $+7$ & $+6$ & $-9$ & $-8$ & $-4$\\
+\bottomrule
+\end{tabular*}
+\end{center}
+Now let E pay A directly. That clears both their balances, even though
+A never paid for E. The remaining four friends can settle among themselves.
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lr@{\hspace{3.4em}}lr@{}}
+\toprule
+Original debts & Amount & New payments & Amount\\
+\midrule
+D pays A & 8 & E pays A & 8\\
+D pays B & 1 & F pays B & 4\\
+E pays B & 6 & D pays B & 3\\
+E pays C & 2 & D pays C & 6\\
+F pays C & 4 & &\\
+\midrule
+Total & 21 & Total & 21\\
+\bottomrule
+\end{tabular}
+\end{center}
+To get down to three payments, each debtor would have to pay once
+and each creditor would have to receive once. Who could take D's entire
+debt of 9? The largest credit is only 8. Four is therefore the minimum.
+
+We follow these six friends throughout the book. Chapter~\ref{ch:methods}
+shows why a tempting payment rule can fail. Chapter~\ref{ch:complexity}
+puts the payments in a matrix. Chapter~\ref{ch:learning} asks how a solver
+could learn whom to pay next. Chapter~\ref{ch:quantum} recovers the minimum
+from a spin system. Chapter~\ref{ch:comparisons} compares the solvers'
+payment lists. Chapter~\ref{ch:further-work} asks how likely a quantum
+anneal is to find the optimal partition.
+
+\vfill
+\noindent{\footnotesize\color{Grey}The example is the case
+\path{greedy_counterexample} in the standard test data for the
+\href{https://github.com/paulemms/expenses}{\texttt{expenses} project}.
+\quad December 2026.\par}
+
+\mainmatter
+% Chapter 1 adapts methodology.tex.
+\chapter[Minimum-payment settlement and classical algorithms]%
+  {Minimum-payment settlement\\and classical algorithms}\label{ch:methods}
+\lead{A and E can leave the table once E has paid A. Their balances
+cancel, so the other four friends can settle up without them.
+How many independent groups can we find?}
+
+\noindent
+Each extra group reduces our upper bound on the number of payments
+by one. To see why, we first distinguish the original bills, the
+balances they create and the payments that clear those balances.
+
+\section{From expenses to balances}
+Number the expenses by $e$. Each has a payer $p_e$, an integer amount
+$A_e\geq 0$ and an ordered list $P_e$ of $m_e\geq 1$ distinct people
+who share the expense. The payer can be one of them. We count money in
+whole units, such as pence, and divide each amount with a remainder,
+\[
+  A_e=q_e m_e+r_e,\qquad 0\leq r_e<m_e.
+\]
+Credit the payer with $A_e$. Debit the first $r_e$ participants with
+$q_e+1$ each and the others with $q_e$ each. The debits sum to $A_e$.
+The order matters when the bill cannot be divided evenly.
+
+Let $n_{e,i}$ be the balance change for person $i$ from expense
+$e$, taking $n_{e,i}=0$ for anyone not involved. Including the payer,
+\[
+\sum_{i\in P_e\cup\{p_e\}}n_{e,i}=0.
+\]
+
+Let $P$ contain all payers and participants. For each person $i\in P$,
+summing their balance changes across all expenses gives the total net balance
+\[
+b_i=\sum_e n_{e,i}.
+\]
+A person with $b_i>0$ is owed money, and a person with $b_i<0$ owes money.
+Since the balance changes for each expense sum to zero,
+\[
+\sum_{i\in P}b_i=0.
+\]
+
+We can remove people with zero net balance from the problem because they do not need settling.
+Define the set
+\[
+S=\{i\in P:b_i\ne0\}, \qquad n=|S|.
+\]
+If we number the people in $S$ in input order then their net balance vector is
+\[
+\boldsymbol{b}=(b_1,\ldots,b_n), \quad b_i\neq 0, \quad \sum_{i=1}^n b_i=0.
+\]
+Two different sets of expenses that produce the same
+balances lead to the same settlement problem.
+
+A settlement is a list of payments $(u_k,v_k,a_k)$ for $k=1,\ldots,t$.
+Payment $k$ sends a positive integer amount $a_k$ from $u_k$ to $v_k$,
+where $u_k,v_k\in S$ and $u_k\ne v_k$. Each person's net balance equals
+the total they receive minus the total they pay, so
+\[
+ b_i=\sum_{k:\,v_k=i}a_k-\sum_{k:\,u_k=i}a_k,\qquad i\in S.
+\]
+Payments are unrestricted by the original expenses. Each list entry
+counts as one payment, including repetitions.
+
+\aside{An uneven split}
+Alice pays an expense of $10$ that must be shared by
+Alice, Bob and Charlie in that order. Number them $1,2,3$, so $p_1=1$,
+$A_1=10$ and $m_1=3$. Since $10=3\cdot 3+1$, we have $q_1=3$
+and $r_1=1$. Since Alice is listed first, the remaining unit is allocated
+to her. Alice's share is therefore $4$, and Bob and Charlie each owe $3$.
+Thus $S=\{1,2,3\}$ and
+\[
+\boldsymbol{b}=(10-4,-3,-3)=(6,-3,-3).
+\]
+A settlement consists of Bob and Charlie each paying Alice $3$, giving the two payments
+\[
+(u_1,v_1,a_1)=(2,1,3),\qquad (u_2,v_2,a_2)=(3,1,3).
+\]
+
+\section{The minimum-payment theorem}\label{sec:optimum}
+Define the set function
+\[
+s(M)=\sum_{i\in M}b_i, \qquad M\subseteq S, \quad \textrm{with}
+\quad s(S)=s(\varnothing)=0.
+\]
+
+Let $p(M)$ denote the first person in a nonempty set $M$.
+A \emph{zero-sum group} is a nonempty set $G\subseteq S$ with $s(G)=0$.
+A \emph{zero-sum partition} covers $S$ with disjoint such groups.
+Write $c$ for the largest number of groups in any such partition.
+For empty $S$, set $c=0$.
+
+\aside{Theorem}
+The minimum number of payments $t_{\min}$ needed to settle $n$
+non-zero balances satisfies
+\begin{equation}\label{eq:optimum}
+  \boxed{\ t_{\min}=n-c\ }.
+\end{equation}
+
+\aside{Construction}
+To settle any zero-sum group of $k$ people, choose a debtor and a
+creditor. Transfer the smaller of the outstanding debt and credit,
+then repeat. Every payment clears at least one balance, and the last
+clears two. Settling the groups of a maximum partition separately
+therefore uses at most $\sum_G(|G|-1)=n-c$ payments.
+
+\aside{Lower bound}
+Draw one vertex for each person and one edge for each payment.
+Ignore the directions, keeping repeated edges. Each connected component
+sums to zero because the internal transfers cancel when its balance
+equations are added. The $h$ components form a zero-sum partition,
+so $h\leq c$. A connected component on $k$ vertices needs at least
+$k-1$ edges. Summing over components proves that every settlement
+needs at least $n-h\geq n-c$ payments.\hfill$\square$
+
+A maximum partition has no block with a proper nonempty zero-sum subset,
+or that block could be split to increase $c$. Such blocks require exactly
+$k-1$ payments. Arbitrary zero-sum groups may require fewer.
+The empty instance needs no payments. Every nonempty instance has a
+settlement with at most $n-1$ payments.
+
+\aside{The six friends}
+The opening balances $(8,7,6,-9,-8,-4)$ split into
+\[
+ \underbrace{\{\,\mathrm{A},\mathrm{E}\,\}}_{8-8=0}
+ \qquad\text{and}\qquad
+ \underbrace{\{\,\mathrm{B},\mathrm{C},\mathrm{D},\mathrm{F}\,\}}_{7+6-9-4=0}.
+\]
+Three groups would require three cancelling pairs. Only A and E form one,
+so $c=2$ and $t_{\min}=6-2=4$. This is the graph argument behind the
+four payments on page~\pageref{opening}.
+
+\subsection{Bounds and ties}
+Let $n_-$ be the number of debtors and $n_+$ the number of creditors,
+so $n_-+n_+=n$. Each debtor must send at least one payment, and each
+creditor must receive at least one. Each payment has one sender and
+one recipient, so
+\begin{equation}\label{eq:debtor-creditor-bound}
+ t_{\min}\geq \max(n_-,n_+)\geq \lceil n/2\rceil.
+\end{equation}
+
+When there are no equal-and-opposite balances, every zero-sum group
+has at least three people. Hence $c\leq\lfloor n/3\rfloor$ and
+\eqref{eq:optimum} gives the additional lower bound
+\[
+ t_{\min}\geq n-\lfloor n/3\rfloor=\lceil 2n/3\rceil.
+\]
+
+In a minimum-payment settlement, any two people make at most one payment
+between them. Combining payments in the same direction or netting payments
+in opposite directions would preserve all net balances and reduce the
+payment count.
+
+Several settlements can reach the same minimum. If $A$ and $B$ each owe
+5 and $C$ and $D$ are each owed 5, then $A$ can pay $C$ and $B$ can pay $D$,
+or $A$ can pay $D$ and $B$ can pay $C$. Both settlements attain the
+two-payment lower bound in \eqref{eq:debtor-creditor-bound}.
+
+Even the group sizes can differ between optimal partitions. In this
+example, one partition has a pair and a group of four, while the
+other has two triples.
+\begin{align*}
+ (+2,-2),\quad (+3,-5,+6,-4) &\qquad \text{(sizes $2$ and $4$)},\\
+ (+2,+3,-5),\quad (-2,+6,-4) &\qquad \text{(sizes $3$ and $3$)}.
+\end{align*}
+Three groups would require three equal-and-opposite pairs, but
+$(+2,-2)$ is the only such pair. Thus both partitions give the minimum
+of $6-2=4$ payments by \eqref{eq:optimum}.
+
+\section{Three exact algorithms}
+The theorem lets us search for groups before deciding who pays whom.
+Represent a subset by a bitmask with one bit for each person. Removing
+a member clears a bit and gives a smaller integer. This lets us solve
+subproblems in increasing mask order once we decide what to store.
+
+\subsection{Recursion without caching (\texttt{exact0})}\label{sec:exact0}
+For zero-sum $M\subseteq S$, let $C(M)$ be the largest number of groups
+in a zero-sum partition of $M$. Its Bellman equation is
+\begin{equation}\label{eq:exact0-bellman}
+\begin{aligned}
+ C(\varnothing)&=0,\\
+ C(M)&=\max_{\substack{T\subseteq M,\ p(M)\in T\\s(T)=0}}
+       \bigl(1+C(M\setminus T)\bigr),\qquad M\ne\varnothing.
+\end{aligned}
+\end{equation}
+The chosen group contributes one. The recursive call partitions everyone
+outside it. Every partition has exactly one group containing $p(M)$,
+so trying all such groups is exhaustive. Each call removes a nonempty
+group, ensuring termination. The result is $c=C(S)$.
+
+The implementation starts with $M=S$ and an empty current partition.
+For each eligible $T$, it appends $T$, recursively searches $M\setminus T$,
+and removes $T$ on return (backtracking). At $M=\varnothing$, it saves
+the current partition if it improves the best complete one found.
+
+With no cache the search must solve repeated subproblems afresh.
+
+For balances $(5,-5,3,-3)$, choosing the first pair leaves the second
+pair, giving two groups. Choosing all four together gives one. The best
+partition needs two payments, one of 5 and one of 3.
+
+With $k>0$ people remaining, a call tests $2^{k-1}$ candidate groups.
+Each must contain the first person, and each of the other $k-1$ people
+can be included or excluded. The implementation scans all $n$ balances
+to sum each candidate. Different choices of earlier groups can lead to
+the same remaining subset, so the search can repeat this work.
+
+To bound the number of calls, label each person by the order in which
+their group was chosen, using zero for anyone still unassigned. These
+labels identify the path to the call. Each of the $n$ labels has at most
+$n+1$ possible values, so there are at most $(n+1)^n$ calls. At
+$O(n2^n)$ work per call, this gives an upper bound of $2^{O(n\log n)}$
+on the total time.
+
+For a lower bound, take $m$ people with balance $+1$ and $m$ with
+balance $-1$. The search visits all $m!$ ways of pairing each creditor
+with a debtor. For odd $n=2m+1$, split one $+1$ balance into $+2$ and
+$-1$. Keeping these two people together preserves all $m!$ partitions.
+At least half the factors in $m!$ are at least $m/2$, so
+$\log_2(m!)\geq (m/2)\log_2(m/2)$.
+
+The worst-case running time is $2^{\Theta(n\log n)}$, where $\Theta$
+denotes a tight asymptotic bound, meaning the exponent grows as $n\log n$
+up to constant factors.
+
+Each recursive step removes at least two people,
+so the stack has at most $\lfloor n/2\rfloor+1$ calls. Each call stores
+a constant number of masks. The current and best partitions each store
+one mask per group, giving $O(n)$ auxiliary space overall.
+
+\subsection{Cached subsets (\texttt{exact1})}\label{sec:exact1}
+For every subset $M$, let $D(M)$ be the maximum number of disjoint
+zero-sum groups contained in $M$, allowing people to remain unused.
+Precompute the nonempty zero-sum subsets. The base case and recurrence
+for nonempty $M$ are
+\begin{equation}\label{eq:exact1}
+\begin{aligned}
+ D(\varnothing)&=0,\\
+ D(M)&=\max\left\{D(M\setminus\{p(M)\}),\quad
+   \max_{\substack{T\subseteq M,\ p(M)\in T\\s(T)=0}}
+   \bigl(1+D(M\setminus T)\bigr)\right\}.
+\end{aligned}
+\end{equation}
+Ignore the inner maximum if there is no eligible group.
+An optimal collection either leaves $p(M)$ unused or places it in one
+of the candidate groups.
+Increasing mask order stores each answer once and reuses it for larger
+subsets, giving $D(S)=c$.
+
+Record the chosen group as a parent pointer. On a nonempty zero-sum
+state, skipping $p(M)$ cannot be optimal. The unused people, including
+$p(M)$, would themselves form an additional zero-sum group.
+Consequently a group parent is selected, and removing it preserves zero
+total. Following parents from $S$ therefore recovers a complete maximum
+partition. This reconstruction guarantee applies to zero-sum inputs.
+
+The algorithm computes $D(M)$ once for each of the $2^n$ subsets of $S$.
+For a subset $M$ of size $k$, it tests every candidate group $T\subseteq M$
+containing $p(M)$. Each of the other $k-1$ people can independently be
+included or excluded, giving $2^{k-1}$ candidates. There are $\binom{n}{k}$
+subsets of size $k$, so by the binomial theorem the total number of
+candidate checks is
+\[
+ \sum_{k=1}^{n}\binom{n}{k}2^{k-1}
+ = \frac{(1+2)^n-1}{2}
+ = \frac{3^n-1}{2}.
+\]
+Each check uses one lookup in the precomputed set of zero-sum masks.
+If $T$ sums to zero, the algorithm also reads $D(M\setminus T)$ and
+adds one for $T$. With constant-time lookups, each check takes $O(1)$
+time. Leaving $p(M)$ unused costs one additional lookup per nonempty
+subset. Precomputing the zero-sum masks
+takes $O(n2^n)$ time to scan all $n$ positions for each mask. The
+candidate checks therefore dominate, giving $O(3^n)$ total time.
+The zero-sum masks, cached counts and parent pointers each require at
+most one entry per subset, giving $O(2^n)$ space.
+
+\subsection{Cached prefix counts (\texttt{exact2})}\label{sec:exact2}
+
+Suppose we write down the six friends in the order E, A, B, C, D, F,
+adding their balances as we go. A prefix consists of everyone up to
+and including a particular position. The figures beside the names below
+are the running totals.
+
+\prefixplot
+\noindent
+The total returns to zero after A and again after F. The first two
+people form one group and the last four form another.
+
+Let $F(M)$ be the maximum number of nonempty zero-sum prefixes in any
+ordering of $M$. Initialise the empty state and, for nonempty $M$,
+compute subset sums and prefix counts by
+\begin{equation}\label{eq:exact2}
+\begin{aligned}
+ s(\varnothing)&=F(\varnothing)=0,\\
+ s(M)&=s(M\setminus\{p(M)\})+b_{p(M)},\\
+ F(M)&=\max_{i\in M}F(M\setminus\{i\})+\mathbf{1}_{s(M)=0}.
+\end{aligned}
+\end{equation}
+For each possible last person, use the best ordering of the other
+members. Appending that person adds one zero-sum prefix exactly when
+the sum of $M$ is zero.
+Ordering zero-sum groups consecutively gives a boundary at each group
+end. Conversely, consecutive zero-sum boundaries delimit zero-sum
+groups. Since $s(S)=0$, this proves $F(S)=c$.
+
+Evaluate masks bottom-up and store the maximising last person. Following
+these parents removes people in reverse order. Emit the accumulated
+group whenever the remaining set sums to zero. This recovers a maximum
+partition. An equivalent method is described in the official AtCoder
+editorial~\cite{atcoder2025}.
+
+Both cached methods solve one subproblem for each of the $2^n$ subsets.
+For a subset $M$ of size $k$, \texttt{exact1} tests $2^{k-1}$ candidate
+groups. Choosing who comes last in the ordering reduces the work per
+subset to $k$ choices in \texttt{exact2}, one for each person in $M$.
+Each person belongs to $2^{n-1}$ subsets because
+any combination of the other $n-1$ people can join them. Counting the
+choices of last person across all subsets gives
+\[
+ \sum_{k=1}^{n}\binom{n}{k}k = n2^{n-1}.
+\]
+Each choice requires one lookup of $F(M\setminus\{i\})$ and a comparison.
+Computing $s(M)$ from a cached sum takes constant time per nonempty
+subset. The total time is therefore $O(n2^n)$. Storing a sum, a prefix
+count and a parent pointer for each subset takes $O(2^n)$ space.
+
+For 25 people, \texttt{exact1} tests $423{,}644{,}304{,}721$ candidate
+groups. The prefix recurrence tests $419{,}430{,}400$ choices of last
+person. That is a factor of about $1{,}010$ in candidate counts.
+The time spent on each candidate also matters when we compare
+implementations.
+
+\section{Two heuristics}
+One shortcut commits to small groups as soon as it finds them.
+Another chooses the next payment directly. The cost of searching for
+groups makes a considerable difference to the work each rule requires.
+
+\subsection{Smallest groups first (\texttt{smallest\_first})}\label{sec:smallest-first}
+The method first lists all zero-sum subsets in increasing order of size,
+starting with pairs. Within each size, combinations follow input order.
+It then accepts each group whose members are all still unassigned.
+Each choice is permanent. The selected groups are settled separately.
+
+The groups cover $S$ because any people left over would themselves form
+a zero-sum group that the heuristic would have accepted. Each selected
+group of $k$ people needs exactly $k-1$ payments by Section~\ref{sec:optimum}.
+Any proper nonempty zero-sum subset would have been considered earlier,
+when all its members were still unassigned. Thus, if the heuristic finds
+$\hat c$ groups, its payment count $t$ and its excess over the minimum are
+\[
+ t=n-\hat c,\qquad t-t_{\min}=c-\hat c.
+\]
+For balances $(2,2,-4,5,-1,-1,-1,-1,-1)$ in that order, the first
+zero-sum triple is $(2,2,-4)$. It takes two payments to settle it.
+The five people with balance $-1$ then each pay the person with balance
+$5$, giving seven payments in total. Choosing two groups of $(2,-1,-1)$
+and one of $(5,-4,-1)$ takes six payments. This is optimal because
+every zero-sum group in this example needs at least three people.
+
+Even when all selected groups are pairs, every subset of size $k\geq 2$
+is tested. Each of the $\binom{n}{k}$ tests at size $k$ sums $k$ balances,
+so the total number of balance lookups is
+\[
+ \sum_{k=2}^{n} k\binom{n}{k}=n(2^{n-1}-1).
+\]
+The equality follows because each person occurs once with every
+nonempty subset of the other $n-1$ people.
+
+Let $Z$ be the number of zero-sum subsets found. Sorting them by size
+takes at most $O(Z\log Z)$ time, and checking them for overlap with
+previously selected groups takes $O(nZ)$ time. Since $Z\leq 2^n$, the
+total time is $O(n2^n)$. Each stored subset contains at most $n$ names,
+so the space required is $O(nZ)$, bounded above by $O(n2^n)$.
+
+\subsection{Largest debt to largest credit (\texttt{greedy})}\label{sec:greedy}
+In each iteration, select the largest outstanding debt $b_i<0$ and credit $b_j>0$.
+Transfer $a=\min(-b_i,b_j)$ from $i$ to $j$, then update
+\[
+ b_i\leftarrow b_i+a,\qquad b_j\leftarrow b_j-a.
+\]
+Repeat until all balances are zero. Each payment clears at least one
+balance, and the final payment clears two. Thus $n>0$ active balances
+require at most $n-1$ payments.
+
+For the six friends, the largest debt is D's 9 and the largest credit
+is A's 8. Paying 8 from D to A looks attractive, but it breaks up the
+only cancelling pair. E then pays B 7, F pays C 4, and D and E each
+pay C 1. The fifth transfer is the cost of that first choice.
+
+Using \eqref{eq:debtor-creditor-bound}, for nonempty input
+\[
+ \frac{t}{t_{\min}}
+ \leq\frac{n-1}{\lceil n/2\rceil}<2,
+ \qquad t-t_{\min}\leq c-1.
+\]
+
+Two min-heaps are built in $O(n)$ time, one ordered by $b_i$ for
+debtors and the other by $-b_j$ for creditors. Each payment removes
+one entry from each heap. At most one of the two entries is reinserted
+with an updated balance. Each removal or insertion costs $O(\log n)$ time.
+Since $t\leq n-1$, the total time is $O(n+t\log n)=O(n\log n)$.
+The heaps together hold at most $n$ entries and the payment list has
+length $t$, giving $O(n)$ space.
+
+\section{The Python implementation}\label{sec:implementation}
+The bounds below include payment generation from $n$ non-zero balances.
+They assume constant-time word operations and lookups. In Python, the
+cost of integer arithmetic also depends on the bit lengths involved.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Method & Worst-case time & Space & Exact?\\
+\midrule
+\texttt{exact0} & $2^{\Theta(n\log n)}$ & $O(n)$ & Yes \\
+\texttt{exact1} & $O(3^n)$ & $O(2^n)$ & Yes \\
+\texttt{exact2} & $O(n2^n)$ & $O(2^n)$ & Yes \\
+\texttt{smallest\_first} & $O(n2^n)$ & $O(n2^n)$ & No \\
+\texttt{greedy} & $O(n\log n)$ & $O(n)$ & No \\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\path{parse_csv} validates expenses and groups rows by \texttt{case\_id}.
+Direct callers of \path{settle_expenses} supply valid expenses for one
+case. An unknown method raises \texttt{ValueError} even on empty input.
+
+For each case, \path{settle_expenses} calls \path{net_balances} and
+removes zero balances. This takes $O(L)$ time and $O(|P|)$ space,
+where $L$ counts expenses plus participant entries and $P$ is the set
+of people in the ledger.
+
+By default, \texttt{auto} selects \texttt{exact2} for up to 18 non-zero
+balances. Above this threshold it issues a warning and selects
+\texttt{greedy}. The \texttt{threshold} argument applies only to \texttt{auto}.
+
+The four partition methods pass each group to \path{_settle}. For each
+payment it scans the group for the smallest outstanding debt and the
+largest credit, breaking ties in group iteration order. These scans cost
+$O(k^2)$ for a group of size $k$ and $O(n^2)$ across all groups.
+As a safeguard, \path{_settle} is also called on any unassigned people.
+The \texttt{greedy} method calls \path{_greedy_settle_balances} directly,
+with ties broken by name.
+
+Each payment records the \texttt{sender}, \texttt{recipient} and
+\texttt{amount}. Tests check that payments clear all balances and compare
+the exact methods on small exhaustive and randomised cases. They also
+include counterexamples for both heuristics.
+
+\subsection{Bitset evaluation}
+\texttt{netmin} evaluates the \texttt{exact2} recurrence in batches using
+bitsets that span the $2^n$ subsets. Its author reports about 8\,ms for the
+dynamic programme at $n=20$~\cite{netmin}.
+
+\section{Cancelling pairs}\label{sec:pairs}
+It was safe to let A and E settle between themselves at the start.
+We can now ask whether clearing a pair immediately is always safe.
+
+When two people have balances $+a$ and $-a$, settle the pair with one
+payment and remove both people. The original minimum is one plus the
+minimum for the remaining balances.
+
+Take a partition with the maximum number of zero-sum groups. If both
+people are in the same group, they must be its only members. Any
+nonempty remainder would also sum to zero, and splitting off the pair
+would add a group. If they are in different groups, put the two people
+in a group of their own and merge the other members of their original
+groups. The merged group sums to zero because the two removed balances
+cancel. The two new groups preserve the original group count.
+
+Thus a maximum partition can contain the pair. Its other groups form
+a maximum partition of the remaining people, since adding the pair
+to any better partition would improve the original one. Repeat until
+no opposite pairs remain. After settling $k$ pairs, \texttt{exact2}
+considers only $2^{n-2k}$ subsets, a reduction by a factor of $4^k$.
+
+For the six friends, taking out A and E leaves just $2^4=16$ subset
+states in place of $2^6=64$. It also prevents the first greedy payment
+from spoiling the pair.
+
+Woodruff~\cite{woodruff2006} uses the same step before greedy settlement.
+With $r$ people left, each zero-sum group has at least three people, so
+\eqref{eq:optimum} gives a lower bound of $2r/3$ on the remaining payments.
+Greedy uses at most $r$. Adding the pair payments to both counts
+preserves the $3/2$ approximation guarantee for the full settlement.
+
+\section{Approximation and related problems}
+The literature on debt clearing~\cite{patcas2009,patcas2011} and on the
+Maximum Zero-Sum Partition problem~\cite{fertin2024} studies this objective. Yao's
+thesis~\cite{yao2017} studies zero-sum packing and approximation.
+Equal balances remain distinct occurrences, one per person.
+
+Shamos and Trick~\cite{shamos2001} give a graph-based treatment of payment
+minimisation and a settlement construction using at most $n-1$ payments.
+Haeringer~\cite{haeringer2023} relates the minimum payment count to the
+maximum number of balanced connected components in a transportation model.
+
+Dynamic interbank
+clearing~\cite{chen2025} and the Cycles Protocol preprint~\cite{buchman2025}
+address timing costs and liquidity or privacy, respectively. These objectives
+differ from minimising the
+number of payments in a static ledger.
+Studies of invoice networks compare path-based clearing with cycle
+netting~\cite{esteva2026graphs} and examine how execution dates constrain
+these policies~\cite{esteva2026scheduling}.
+
+\subsection{Guaranteed approximation}
+An optimal settlement can use only direct payments from debtors to creditors,
+as in the construction for \eqref{eq:optimum}. The payment amounts split
+both the debt magnitudes and the credits into the same multiset of positive
+integers. Conversely, a common split gives a payment for each piece by
+matching its debtor and creditor occurrences. Minimising the number of pieces
+is the two-multiset minimum common integer partition problem. Lin and
+Tong~\cite{lin2021} use weighted set packing to obtain a polynomial-time
+algorithm that uses at most $(6/5)t_{\min}$ payments.
+
+Treat each debtor as a source and each creditor as a sink. Charging one
+unit per debtor--creditor pair used, irrespective of the amount sent,
+makes the total charge equal to the payment count. Chen, Li, and
+Liang~\cite[Section~5]{chenli2025} give a polynomial-time algorithm that
+clears all balances using at most $(6/5+\varepsilon)t_{\min}$ payments for
+any fixed $\varepsilon>0$.
+
+The algorithm first settles equal and opposite balances in pairs. For
+each size limit $k=3,4,5$, it enumerates zero-sum groups of at most $k$
+people and uses local search to find a disjoint collection. It settles
+those groups and the remaining balances, then takes the cheapest of the
+three settlements in terms of payment count.
+
+\subsection{Branch-and-bound over zero-sum groups}
+Hultberg and Cardoso~\cite{hultberg1997} use \eqref{eq:optimum} in their
+teacher assignment model. Their exact algorithm branches on whether to
+include a candidate balanced group and uses an upper bound on the number
+of groups to prune the search.
+
+\subsection{Evolutionary search}
+P\u{a}tca\c{s} and Bartha~\cite{patcas2019} evolve participant orderings,
+rewarding those with more zero-sum groups. With a fixed time budget per
+run, measure how often the search reaches the \texttt{exact2} optimum on
+small cases and how many payments it saves over \texttt{greedy} on larger ones.
+
+\subsection{Other heuristic approaches}
+Lozano et al.~\cite{lozano2016} use randomised greedy choices to construct
+multiple common integer partitions and retain the one with the fewest
+pieces. For settlement, each restart yields a feasible payment list.
+
+Greedy randomised adaptive search improves randomly constructed solutions
+through local search~\cite{feo1995}. Simulated annealing sometimes accepts
+worse moves to escape local optima~\cite{kirkpatrick1983} and has been
+tested on number partitioning~\cite{johnson1991}. Iterated local search
+alternates perturbation with local improvement~\cite{lourenco2001}.
+These methods could search over participant orderings using the number of
+zero-sum groups as the score.
+
+Machine learning offers a further way to guide combinatorial
+search~\cite{bengio2020}. Examples include learned heuristics for graph
+problems~\cite{dai2017} and reinforcement learning for industrial
+optimisation~\cite{chung2025}. Chapter~\ref{ch:learning} develops
+two ways to learn a settlement policy.
+
+\subsection{Where the exponential cost enters}
+For arbitrary balances, the cited exact algorithms offer no better
+worst-case time bound than the $O(n2^n)$ of \texttt{exact2}. Salom\'e's
+inclusion--exclusion algorithm runs in $O^*(2^n)$ time, where $O^*$
+suppresses polynomial factors~\cite{salome2017}. NP-hardness alone does
+not establish an $n2^n$ lower bound.
+
+We can separate two questions. How much work does it take to find
+a short settlement? Once someone hands us a list of payments, how
+much work does it take to check their claim?
+
+\aside{A second ledger}
+Consider the balances $(-8,8,-3,-7,4,6)$, indexed from 1~to~6.
+Someone claims that four payments suffice and hands us this list.
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Payment & $1\to2$ & $3\to5$ & $4\to5$ & $4\to6$\\
+Amount & 8 & 3 & 1 & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each participant's receipts less their payments match the stated
+balance. That verifies the claim. To prove that three payments are
+impossible we need a different argument. Three groups would require
+three cancelling pairs, and the only pair here is $\{-8,8\}$.
+
+% Chapters 2, 4 and 5 adapt expenses_complexity_and_quantum_optimisation.tex.
+\chapter[Computational complexity and mathematical programming]%
+  {Computational complexity\\and mathematical programming}\label{ch:complexity}
+\lead{Suppose we have $n$ people and a limit of $K$ payments.
+Can we decide whether they can settle up within that limit?}
+
+\noindent
+By the minimum-payment theorem~\eqref{eq:optimum}, we need at least
+$n-K$ zero-sum groups. A proposed partition is easy to check. Finding
+one is a different matter. We will use this distinction twice, first
+to understand the difficulty of settlement and then to design new ways
+to represent a solution.
+
+\section{The complexity of settlement}\label{sec:reductions}
+\subsection{Reduction from Partition}
+Given a Partition instance with positive integers $a_1,\ldots,a_k$ whose
+total is $2T$, form the balances
+\[
+(a_1,\ldots,a_k,-T,-T).
+\]
+There can be at most two non-empty zero-sum groups because each group must
+contain a negative balance. Two groups exist if and only if the positive
+integers can be divided into two subsets of sum $T$. Hence the original
+Partition instance is feasible if and only if the settlement instance admits
+at most $n-2$ payments, where $n=k+2$.
+
+For example, the Partition instance $\{1,2,3,4,6\}$ has sum $16$. Adding
+$-8,-8$ yields the two zero-sum groups $\{2,6,-8\}$ and $\{1,3,4,-8\}$.
+
+The two copies of $-8$ belong to different people. Reversing every sign
+gives the equivalent construction with two creditors
+studied in the settlement literature~\cite{shamos2001,haeringer2023}.
+The reduction proves NP-hardness. To see that the difficulty persists
+even when the numbers are small, we need a stronger result.
+
+\subsection{Reduction from 3-Partition}
+An instance of 3-Partition consists of $3m$ positive integers with
+\[
+\sum_{i=1}^{3m}a_i=mT,\qquad \frac{T}{4}<a_i<\frac{T}{2}.
+\]
+Introduce $m$ negative balances of $-T$ each to obtain
+\[
+\boldsymbol b=(a_1,\ldots,a_{3m},\underbrace{-T,\ldots,-T}_{m\text{ times}}).
+\]
+Every zero-sum group must contain at least one negative balance, so there are
+at most $m$ groups. If $m$ groups exist, each contains exactly one $-T$ and,
+by the bounds on the positive integers, exactly three positive balances
+summing to $T$.
+
+Thus $c=m$ if and only if the 3-Partition instance is feasible. Equivalently,
+a settlement with at most $4m-m=3m$ payments exists if and only if the
+original instance is feasible. Since 3-Partition is strongly NP-complete,
+this reduction establishes strong NP-hardness of the optimisation problem.
+
+\subsection{Decision versus optimisation problems}
+A zero-sum partition with at least $n-K$ groups certifies a yes answer.
+Check that each person occurs once, add the balances in each group and
+count the groups. This takes polynomial time in the input length.
+Combining membership in $\NP$ with the preceding reduction gives strong
+NP-completeness for the decision problem and strong NP-hardness for
+optimisation.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lYl@{}}
+\toprule
+Problem & Target & Complexity\\
+\midrule
+Subset Sum & A specified sum & Weakly NP-complete\\
+Partition & Two equal sums & Weakly NP-complete\\
+3-Partition & Equal-sum triples & Strongly NP-complete\\
+Settlement decision & At most $K$ payments & Strongly NP-complete\\
+Optimisation & Fewest payments & Strongly NP-hard\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Classical Partition admits a pseudo-polynomial algorithm depending on the
+magnitude of the numbers. Strong NP-hardness implies that no analogous
+general pseudo-polynomial algorithm exists for the settlement problem unless
+$\PP=\NP$.
+
+The $O(n2^n)$ recurrence in Section~\ref{sec:exact2} counts states by
+the number of participants. It needs the same number of subsets whether
+each balance is a single digit or a million. The size of the integers
+still affects the cost of arithmetic.
+
+\section{Three integer programmes}\label{sec:integer}
+A solver can choose whole groups, assign people to groups, or choose
+the payments themselves. The first two formulations maximise $c$.
+The third minimises the payment count $t$ directly.
+Equation~\eqref{eq:optimum} connects the optimal values.
+
+\subsection{Choose whole groups}
+Let $\Z$ be the family of nonempty zero-sum subsets of $S$. Introduce a
+binary variable $z_G$ for each $G\in\Z$. Set it to 1 if we use that group.
+\begin{equation}
+\begin{aligned}
+\max\quad &\sum_{G\in\Z}z_G\\
+\text{subject to}\quad &\sum_{G\in\Z:\,i\in G}z_G=1 &&(i\in S),\\
+&z_G\in\bits &&(G\in\Z).
+\end{aligned}
+\end{equation}
+Each person must appear exactly once. This is a set partitioning
+integer programme. Its drawback is that the family $\Z$ can itself
+be exponentially large.
+
+For the opening ledger, only three groups qualify. We can choose
+all six friends as one group, or choose the pair A, E and the quartet
+B, C, D, F together. The latter choice gives an objective value of two.
+
+\subsection{Assign people to groups}
+Since every non-empty zero-sum group contains at least two participants, at
+most $m=\lfloor n/2\rfloor$ groups are required. Let $x_{ij}\in\bits$
+indicate that participant $i$ belongs to candidate group $j$, and let
+$y_j\in\bits$ indicate whether that group is used. For non-empty instances,
+\begin{equation}
+\begin{aligned}
+\max\quad &\sum_{j=1}^{m}y_j\\
+\text{subject to}\quad &\sum_{j=1}^{m}x_{ij}=1 &&(i=1,\ldots,n),\\
+&\sum_{i=1}^{n}b_ix_{ij}=0 &&(j=1,\ldots,m),\\
+&y_j\le\sum_{i=1}^{n}x_{ij}\le ny_j &&(j=1,\ldots,m).
+\end{aligned}
+\end{equation}
+The last constraint forces a group to be nonempty when $y_j=1$ and
+empty when $y_j=0$. The order of the labels is arbitrary.
+
+For the six friends there are three labels. We can choose any one
+for the group containing A and E, then either of the other two for the
+remaining friends. The solver sees six ways to describe one partition.
+In Section~\ref{sec:binary} we will remove this symmetry.
+
+\subsection{Choose payments directly}\label{sec:direct-payments}
+By the construction in the proof of~\eqref{eq:optimum}, it suffices
+to consider payments from debtors to creditors. Let $D=\{i:b_i<0\}$ and
+$R=\{j:b_j>0\}$, with $|D|=n_-$ and $|R|=n_+$. For each pair $(i,j)\in D\times R$,
+let $p_{ij}$ be the non-negative integer amount that $i$ pays $j$, and let
+$u_{ij}\in\bits$ indicate whether that payment is allowed.
+\begin{equation}\label{eq:direct-payments}
+\begin{aligned}
+t_{\min}=\min\quad &\sum_{i\in D}\sum_{j\in R}u_{ij}\\
+\text{subject to}\quad &\sum_{j\in R}p_{ij}=-b_i &&(i\in D),\\
+&\sum_{i\in D}p_{ij}=b_j &&(j\in R),\\
+&p_{ij}\le \min(-b_i,b_j)\,u_{ij} &&(i\in D,\ j\in R).
+\end{aligned}
+\end{equation}
+The first two constraints settle every balance. The last caps each payment
+at the smaller of the debt and the credit, and forces $p_{ij}=0$ when
+$u_{ij}=0$. If $p_{ij}=0$, the solver can set $u_{ij}=0$ without affecting
+any balance. Hence the minimum counts exactly the positive payments.
+
+\aside{The six friends}
+Put debtors D, E and F in the rows and creditors A, B and C in the
+columns. The four transfers on page~\pageref{opening} give the amounts
+on the left and the corresponding indicators on the right.
+\[
+ \begin{array}{c|rrr}
+ p_{ij}&\mathrm A&\mathrm B&\mathrm C\\ \hline
+ \mathrm D&0&3&6\\
+ \mathrm E&8&0&0\\
+ \mathrm F&0&4&0
+ \end{array}
+ \qquad\qquad
+ \begin{array}{c|rrr}
+ u_{ij}&\mathrm A&\mathrm B&\mathrm C\\ \hline
+ \mathrm D&0&1&1\\
+ \mathrm E&1&0&0\\
+ \mathrm F&0&1&0
+ \end{array}
+\]
+The row sums on the left are $9,8,4$ and the column sums are $8,7,6$.
+Summing the entries on the right gives four. We can check feasibility
+and count payments separately.
+
+This is a fixed-charge transportation problem with a unit charge per
+pair used. Mingozzi and Roberti~\cite{mingozzi} give an alternative
+exact method that matches payment patterns for sources and sinks.
+
+\begin{samepage}
+\subsection{What a solver can prove}
+For the direct payment model, the number of payments in a \texttt{greedy}
+settlement gives an initial upper bound on $t_{\min}$. Allowing real
+amounts and $0\le u_{ij}\le 1$ gives a linear programming relaxation whose
+minimum is a lower bound. A branch-and-cut solver can tighten this bound
+with inequalities valid for all integer solutions, then branch on
+$u_{ij}=0$ or $u_{ij}=1$. It can discard a branch when its lower bound
+reaches the best feasible payment count.
+\par\nopagebreak
+There are $n_-n_+$ indicators. Since $n_-+n_+=n$, the search tree for
+these indicators has at most $2^{n_-n_+}\le 2^{\lfloor n^2/4\rfloor}$
+leaves. At each leaf the allowed pairs are fixed.
+A maximum-flow algorithm can check in polynomial time whether those pairs
+can carry the entire debt. Integer balances and capacities guarantee an
+integral flow whenever a settlement exists. This loose bound allows a
+much larger search than the $O(n2^n)$ dynamic programme in \texttt{exact2}.
+The model provides an independent benchmark for \texttt{exact2}. A practical
+comparison can record how many branches the solver prunes and how long
+each method takes to prove optimality.\par
+\end{samepage}
+
+\chapter[Reinforcement learning and approximate dynamic programming]%
+  {Reinforcement learning\\and approximate\\dynamic programming}\label{ch:learning}
+\lead{D and E can each pay A the full eight. Why should it matter
+who pays? The difference shows up later, when the friends count
+the transfers. Can a solver learn to see that cost in advance?}
+
+\section{Choosing the next payment}\label{sec:payment-mdp}
+The integer programme in Section~\ref{sec:direct-payments} chooses all
+the payments together. We can also choose them one at a time. After
+each payment, the outstanding balances tell us everything we need to
+decide what to do next. This is the Markov property~\cite{sutton2018}.
+
+The \emph{state} is the vector $b$ of current balances. A legal
+\emph{action} $a=(i,j)$ pairs a debtor with a creditor, so $b_i<0<b_j$.
+The new state $b'=T_a b$ differs in just two entries,
+\[
+ p=\min(-b_i,b_j),\qquad b'_i=b_i+p,\qquad b'_j=b_j-p.
+\]
+A \emph{policy} $\pi$ chooses a legal action at each nonterminal state,
+possibly at random. The rule in Section~\ref{sec:greedy} is one such
+policy. Each move preserves the zero total and clears at least one
+balance, so every policy reaches the terminal state $\boldsymbol 0$.
+
+Give a reward of $-1$ per payment. These states, actions, transitions
+and rewards define a Markov decision process. With no discounting,
+the total reward, or \emph{return}, from $t$ payments is $-t$.
+
+The value $V^\pi(b)$ is the expected return under $\pi$ from state $b$.
+Write $V^*(b)$ for the best such value and $Q^*(b,a)$ for the return
+if we take action $a$ and then act optimally. With $V^*(\boldsymbol 0)=0$,
+the Bellman equations for $b\ne\boldsymbol 0$ are
+\begin{equation}\label{eq:payment-bellman}
+ Q^*(b,a)=-1+V^*(T_a b),\qquad
+ V^*(b)=\max_{a\ \mathrm{legal}} Q^*(b,a).
+\end{equation}
+Could fixing the amount $p$ exclude every optimal settlement?
+The construction in Section~\ref{sec:optimum} uses precisely this
+rule within each group of a maximum partition. Hence an optimal
+policy exists and $V^*(b)=-t_{\min}(b)$.
+
+\clearpage
+\section{What does one decision cost?}\label{sec:action-loss}
+Suppose we insist on a particular first payment and leave all later
+decisions to an optimal solver. The extra number of payments is
+\begin{equation}\label{eq:action-loss}
+ \ell(b,a)=V^*(b)-Q^*(b,a)
+          =1+t_{\min}(T_a b)-t_{\min}(b).
+\end{equation}
+The loss is non-negative because we have restricted the first move.
+There is also a sharp upper bound.
+
+\aside{Theorem}
+Under the payment rule of Section~\ref{sec:payment-mdp}, each action
+has loss zero or one. The loss is zero exactly
+when the two people belong to the same group in \emph{some} maximum
+zero-sum partition of the current balances.
+
+\aside{Proof}
+Write $n$ for the number of non-zero balances and $c$ for the maximum
+number of groups. If a maximum partition puts the pair together, start
+with that payment and finish each group separately. The construction
+of Chapter~\ref{ch:methods} still uses at most $n-c$ payments, so the
+choice is optimal.
+
+Conversely, suppose the choice is optimal. Complete the settlement in
+$n-c$ payments in total. Its payment graph has at least $c$ connected
+components, since each edge can reduce the component count by at most
+one. Each component sums to zero, so there are exactly $c$. The first
+edge puts its two endpoints in the same component.
+
+Now suppose every maximum partition separates the pair. In one such
+partition, merge the two groups containing them. The merged
+group sums to zero and we can start it with the required payment.
+Settling these $c-1$ groups takes at most $n-(c-1)$ payments. The choice
+costs at most one extra payment and we have ruled out zero.\hfill$\square$
+
+\subsection{Accounting for the whole settlement}
+Along a sequence $b_0,b_1,\ldots,b_t=\boldsymbol 0$ with
+$b_{k+1}=T_{a_k}b_k$, the intermediate minima in~\eqref{eq:action-loss}
+cancel in pairs. Thus
+\begin{equation}\label{eq:excess-payments}
+ \boxed{\displaystyle t-t_{\min}(b_0)=
+     \sum_{k=0}^{t-1}\ell(b_k,a_k).}
+\end{equation}
+Each extra payment corresponds to one decision that ruled out every
+optimum still available. For a randomised policy, the expected number
+of these decisions is $V^*(b_0)-V^\pi(b_0)$.
+
+For the six friends, no three balances sum to zero and only A and E
+form a cancelling pair. The first greedy payment, from D to A, therefore
+forces the fifth transfer. Every later choice in Section~\ref{sec:greedy}
+is optimal for the ledger it inherits.
+
+\clearpage
+\section{Choosing an order}\label{sec:prefix-policy}
+The highlighted path on the cover describes a different sequence of
+decisions. Here we choose people one at a time and earn a reward
+whenever the running total returns to zero. The payments can wait
+until the groups are known.
+
+\subsection{Reading the path backwards}
+To recover the recurrence used by \texttt{exact2}, start with the full
+set $S$ and fill the ordering from right to left. At a nonempty set
+$M$ choose the person $i$ who goes last among its members. The move
+earns one if $s(M)=0$ and zero otherwise. Then remove $i$.
+
+Why count the reward before removing $i$? The members of $M$ occupy the
+first $|M|$ places in the finished ordering. Their sum tells us whether
+that prefix ends at zero. Removing $i$ exposes the next shorter prefix.
+We stop at the empty set, which earns nothing.
+
+The reward for this move is the same for every choice of $i$. The
+choice matters through the value of the remaining set. The optimal
+return is precisely the function in~\eqref{eq:exact2},
+\[
+ F(\varnothing)=0,\qquad
+ F(M)=\mathbf 1_{s(M)=0}+\max_{i\in M}F(M\setminus\{i\})
+ \quad(M\ne\varnothing).
+\]
+For the full set $S$ of $n$ active participants, $F(S)=c$. By~\eqref{eq:optimum} the two decision
+problems are linked by
+\begin{equation}\label{eq:two-values}
+ \boxed{V^*(b)=F(S)-n.}
+\end{equation}
+This identity uses the starting balances. An intermediate set $M$ can
+have non-zero sum, so it need not be a ledger we could settle on its own.
+
+\subsection{Learning from exact solutions}
+On small ledgers a single \texttt{exact2} table can tell us which first
+payments are optimal. By Section~\ref{sec:action-loss}, a debtor $i$ can
+pay a creditor $j$ optimally if and only if some group $U$ satisfies
+\[
+ \{i,j\}\subseteq U\subseteq S,\qquad s(U)=0,\qquad
+ 1+F(S\setminus U)=F(S).
+\]
+The last equality counts $U$ as one group and partitions the rest
+optimally. Conversely, removing the group containing $i$ and $j$ from
+a maximum partition leaves exactly $F(S)-1$ groups.
+
+A parent pointer records just one choice. The test above identifies
+every optimal pair, so a model can learn from all the ties. Predicting
+these exact labels is a form of \emph{supervised learning}.
+
+\clearpage
+\section{Learning from experience}\label{sec:q-learning}
+Applying $T_a$ is cheap. The expensive part of~\eqref{eq:payment-bellman}
+is valuing the ledger it leaves behind. In \emph{reinforcement learning},
+the solver improves its policy by taking actions and observing their
+rewards. It needs no labels from an exact solver.
+
+\subsection{Q-learning}
+Start with a table of estimates $Q(b,a)$. One \emph{episode} runs
+from the initial balances to the all-zero state. For a move from $b$
+to $b'=T_a b$, the target is
+\[
+ y=\begin{cases}
+   -1, & b'=\boldsymbol 0,\\
+   -1+\max_{a'\ \mathrm{legal\ at}\ b'} Q(b',a'), & b'\ne\boldsymbol 0.
+ \end{cases}
+\]
+The Q-learning update of Watkins and Dayan~\cite{watkins1992} moves
+the current entry a fraction $\alpha$ of the way towards this target,
+\begin{equation}\label{eq:q-update}
+ Q(b,a)\gets Q(b,a)+\alpha\bigl(y-Q(b,a)\bigr),
+ \qquad 0<\alpha\le 1.
+\end{equation}
+The final payment has a known return. Earlier updates use estimates
+of what comes next. As states are revisited, the cost of a late payment
+can influence a much earlier choice.
+
+A solver that always follows its current favourite can overlook a
+better move. One way to explore is to choose a uniformly random legal
+action with probability $\varepsilon$ and a maximiser of $Q$ otherwise.
+The target still uses the best estimated continuation even when the
+solver explores. This is an \emph{off-policy} update.
+
+\subsection{Where approximation enters}
+For a fixed ledger the state graph has no cycles. With a complete
+table we could process states in increasing order of the number of
+non-zero balances. Every successor would already have its exact
+value. A single update with $\alpha=1$ for each state and action
+would then be ordinary backward induction.
+
+A table offers little guidance on a ledger we have never seen. Given
+an estimate $\widehat V$ of the value of a new state, we can look one
+payment ahead. The resulting policy selects any maximiser,
+\[
+ \widehat\pi(b)\in\operatorname*{arg\,max}_{a\ \mathrm{legal}}
+        \bigl\{-1+\widehat V(T_a b)\bigr\}.
+\]
+This is a form of \emph{approximate dynamic programming}. We keep
+the exact rule for making a payment and approximate the cost of
+finishing the job. We can also estimate the action values directly.
+
+\clearpage
+\section{Generalising to new ledgers}\label{sec:learned-policy}
+Renaming the participants cannot change how many payments they need.
+We can build this symmetry into a neural network that estimates action
+values using the approach of Zaheer et al.~\cite{zaheer2017}.
+
+\subsection{A score for each legal pair}
+Let $\phi_\theta$ map a balance to a vector. Add the vectors for all
+active participants, then use a second network $\rho_\theta$ to score
+each debtor and creditor in the context of that sum,
+\[
+ h_\theta(b)=\sum_{k:\,b_k\ne0}\phi_\theta(b_k),\qquad
+ \widehat Q_\theta(b,i,j)=\rho_\theta(b_i,b_j,h_\theta(b)).
+\]
+We use the same $\phi_\theta$ for each person and the same $\rho_\theta$
+for each pair. Reordering the ledger leaves the sum unchanged.
+A repeated balance contributes once per person. The model can score
+ledgers of different sizes.
+
+In deep Q-learning the parameters $\theta$ are adjusted to reduce
+the squared difference between a predicted score and the target in
+Section~\ref{sec:q-learning}. A second copy of the network, held fixed
+for several updates, can supply the estimates used in the
+target~\cite{mnih2015}.
+Whether the resulting scores rank pairs well on unfamiliar ledgers
+remains an open question for this problem.
+
+\subsection{What can we guarantee?}
+By Section~\ref{sec:action-loss}, an optimal action scores exactly
+one more than any suboptimal action under $Q^*$. If every estimate at
+a state has absolute error strictly below half a payment,
+a maximiser of $\widehat Q_\theta$ must be optimal. A small average
+training error alone gives no such guarantee.
+
+We can obtain a bound independent of prediction accuracy. First settle
+$k$ cancelling pairs as in Section~\ref{sec:pairs}, until none remain.
+Every zero-sum group among the $r=n-2k$ remaining people must contain
+at least three members. Every legal policy clears at least one balance per step.
+Hence its total payment count $t$ satisfies
+\[
+ t_{\min}\ge k+\frac{2r}{3},\qquad
+ t\le k+r\le\frac32\,t_{\min}.
+\]
+The bound holds even before training. As a further safeguard, we can
+run both the learned policy and \texttt{greedy}, then keep whichever
+settlement uses fewer payments.
+
+For the six friends we know that E can safely pay A straight away.
+The harder question arises when no balances cancel. Which payment
+now will allow two balances to cancel later?
+
+\chapter[Quadratic optimisation, statistical mechanics and quantum computing]%
+  {Quadratic optimisation,\\statistical mechanics\\and quantum computing}\label{ch:quantum}
+\lead{A policy chooses one payment at a time. Can we encode the whole
+partition at once? Giving each group a unique representative leads
+to a quadratic unconstrained binary optimisation (QUBO) model.}
+
+\section{A quadratic binary model}\label{sec:binary}
+\subsection{A triangular representative encoding}
+Label each group by the smallest participant index that belongs to it.
+Introduce a variable $x_{ij}\in\bits$ only for $1\le j\le i\le n$. Here
+$x_{ij}=1$ means that participant $i$ belongs to the group represented by
+$j$. In particular, $x_{jj}=1$ means that $j$ represents a group.
+
+The QUBO objective is
+\begin{equation}\label{eq:qubo}
+\boxed{\begin{aligned}
+E(\boldsymbol x)={}&-\sum_{j=1}^{n}x_{jj}\\
+&+A\sum_{i=1}^{n}\left(1-\sum_{j=1}^{i}x_{ij}\right)^2\\
+&+B\sum_{j=1}^{n}\left(\sum_{i=j}^{n}b_ix_{ij}\right)^2\\
+&+C\sum_{i>j}x_{ij}(1-x_{jj}).
+\end{aligned}}
+\end{equation}
+The first term rewards the use of groups. The three penalties enforce,
+respectively, unique assignment of each participant, zero-sum group balances,
+and assignment only to active representatives.
+
+Each violated constraint contributes at least one unit before multiplication
+by its penalty coefficient because the balances are integers. Choose
+$A,B,C>n$. Any infeasible assignment then has positive energy, since the
+reward is bounded below by $-n$. For $n>0$ the single group containing
+everyone is feasible and has energy $-1$. Every feasible assignment has
+energy equal to minus its group count. Hence every global minimiser is
+feasible and maximises the number of groups.
+
+These penalty bounds are sufficient. Smaller penalties may also work,
+and large ones can cause difficulties in numerical optimisation or on
+physical hardware. For non-integer balances the argument would require
+a lower bound on non-zero residuals.
+
+\subsection{Standard QUBO form}
+Flattening the triangular array yields $N=n(n+1)/2$ binary variables. Since
+$x_k^2=x_k$ for binary $x_k$, expanding equation~\eqref{eq:qubo} gives
+\[
+\begin{aligned}
+E(\boldsymbol x)&=C_0+\sum_{k=1}^N a_kx_k+\sum_{k<\ell}q_{k\ell}x_kx_\ell\\
+&=C_0+\boldsymbol x^{\mathsf T}Q\boldsymbol x.
+\end{aligned}
+\]
+For a symmetric $Q$, use $Q_{kk}=a_k$ and
+$Q_{k\ell}=Q_{\ell k}=q_{k\ell}/2$ for $k<\ell$. The constant $C_0$
+matters when recovering the payment count. Retaining it gives
+\begin{equation}\label{eq:energy}
+\boxed{t_{\min}=n+\min_{\boldsymbol x\in\bits^N} E(\boldsymbol x).}
+\end{equation}
+
+\subsection{The six friends in binary}\label{sec:six-binary}
+Index A through F by $1,\ldots,6$ in alphabetical order. The groups
+$\{\mathrm A,\mathrm E\}$ and $\{\mathrm B,\mathrm C,\mathrm D,\mathrm F\}$
+have representatives 1 and 2. Their assignment is
+\[
+ X=\begin{pmatrix}
+ \mathbf{1}&-&-&-&-&-\\
+ 0&\mathbf{1}&-&-&-&-\\
+ 0&1&0&-&-&-\\
+ 0&1&0&0&-&-\\
+ 1&0&0&0&0&-\\
+ 0&1&0&0&0&0
+ \end{pmatrix}.
+\]
+A dash marks a variable outside the triangle. Each row has a single 1.
+The two occupied columns balance because $8-8=0$ and $7+6-9-4=0$.
+Each has a 1 on the diagonal, shown in bold. The penalties vanish and
+the two diagonal entries give $E=-2$. The theorem in
+Section~\ref{sec:optimum} certifies that we cannot find a third group.
+The energy formula therefore returns $6+(-2)=4$ payments.
+
+\section{From binary variables to spins}\label{sec:ising}
+A bit is either 0 or 1. A classical Ising spin points in one of two
+directions, conventionally labelled $-1$ and $+1$. We can translate
+between them using
+\[
+x_k=\frac{1+s_k}{2},\qquad s_k\in\{-1,+1\}.
+\]
+Expanding yields an equivalent classical Ising energy,
+\begin{equation}\label{eq:ising}
+H(\boldsymbol s)=K+\sum_k h_ks_k+\sum_{k<\ell}J_{k\ell}s_ks_\ell.
+\end{equation}
+In the coefficient convention above,
+\begin{align*}
+J_{k\ell}&=\frac{q_{k\ell}}4,\\
+h_k&=\frac{a_k}{2}+\frac14\sum_{\ell\ne k}q_{\min(k,\ell),\max(k,\ell)},\\
+K&=C_0+\frac12\sum_k a_k+\frac14\sum_{k<\ell}q_{k\ell}.
+\end{align*}
+Thus the optimal expense settlement corresponds to the ground state of a
+classical interacting spin system. This opens up approaches including
+simulated annealing, parallel tempering, tabu search and semidefinite
+relaxations, as well as quantum optimisation.
+
+\section{Quantum optimisation}\label{sec:quantum}
+\subsection{The problem Hamiltonian}
+The Pauli operators are
+\[
+Z=\begin{pmatrix}1&0\\0&-1\end{pmatrix},\qquad
+X=\begin{pmatrix}0&1\\1&0\end{pmatrix}.
+\]
+Write $\hat Z_k$ and $\hat X_k$ for operators acting on qubit $k$, tensored
+with the identity on the other qubits. Replacing each classical spin with its
+corresponding Pauli $Z$ operator gives
+\begin{equation}\label{eq:ham}
+\boxed{\hat H_P=K I+\sum_k h_k\hat Z_k+\sum_{k<\ell}J_{k\ell}\hat Z_k\hat Z_\ell.}
+\end{equation}
+This Hamiltonian is diagonal in the computational basis. Its eigenvalues are
+exactly the classical Ising energies, so its ground-state eigenspace encodes
+the optimal feasible partitions. Using the chosen spin convention, the
+measured computational-basis bit $z_k$ corresponds to $s_k=(-1)^{z_k}$ and
+hence $x_k=1-z_k$.
+
+The connection is an eigenvalue problem,
+\[
+\hat H_P\lvert\psi_k\rangle=\lambda_k\lvert\psi_k\rangle,
+\qquad t_{\min}=n+\lambda_{\min}(\hat H_P),
+\]
+where the equality retains the full additive constant. Omitting $K I$
+leaves the optimal states unchanged but shifts the eigenvalues.
+
+\subsection{Quantum annealing}
+Start with the transverse-field driver Hamiltonian
+\[
+\hat H_0=-\sum_{k=1}^{N}\hat X_k,
+\]
+whose ground state is the uniform superposition
+$\lvert+\rangle^{\otimes N}$. Each qubit starts in the state
+$\lvert+\rangle=(\lvert0\rangle+\lvert1\rangle)/\sqrt{2}$.
+The anneal interpolates between the two Hamiltonians,
+\begin{equation}\label{eq:anneal}
+\hat H(s)=(1-s)\hat H_0+s\hat H_P,\qquad 0\le s\le1.
+\end{equation}
+Here $s$ is a dimensionless schedule parameter, for example $s=t/T$ for a
+linear anneal of duration $T$. Real devices may use more general schedules.
+
+Under suitable adiabatic conditions a system initially in its ground state
+evolves into the final ground-state subspace. Measuring the qubits then
+yields an optimal binary configuration, in the ideal limit. Real devices are
+subject to finite annealing times, thermal effects, noise, coefficient
+precision and hardware connectivity constraints.
+
+Classical simulated annealing relies on thermal activation to escape local
+minima. Quantum annealing can exploit tunnelling through energy barriers,
+which may help on certain landscapes, particularly those with tall, narrow
+barriers. Whether this leads to a speedup depends on the instance.
+
+\subsection{Spectral gap and computational complexity}
+For a non-degenerate instantaneous ground state, define the spectral gap as
+\[
+\Delta(s)=\lambda_1(s)-\lambda_0(s),\qquad \Delta_{\min}=\min_s\Delta(s).
+\]
+Adiabatic runtime bounds depend on the gap, derivatives of the
+Hamiltonian and the schedule. Many elementary estimates involve the
+inverse square of the gap. An exponentially small gap can require an
+exponentially long evolution. If the final ground state is degenerate,
+the relevant question is how far the states outside the desired
+subspace lie above it.
+
+\subsection{Gate-based optimisation with QAOA}
+In the Quantum Approximate Optimisation Algorithm (QAOA), the state
+evolves alternately under a problem Hamiltonian and a mixing Hamiltonian.
+With $p$ alternating layers, a common choice of state is
+\[
+\lvert\psi(\boldsymbol\gamma,\boldsymbol\beta)\rangle=
+ e^{-i\beta_p\hat H_0}e^{-i\gamma_p\hat H_P}\cdots
+ e^{-i\beta_1\hat H_0}e^{-i\gamma_1\hat H_P}\lvert+\rangle^{\otimes N}.
+\]
+A classical optimiser seeks parameters that minimise the expected energy,
+\[
+\min_{\boldsymbol\gamma,\boldsymbol\beta}
+\langle\psi(\boldsymbol\gamma,\boldsymbol\beta)\rvert\hat
+H_P\lvert\psi(\boldsymbol\gamma,\boldsymbol\beta)\rangle.
+\]
+The resulting circuit is sampled to obtain candidate binary solutions. QAOA
+is thus a hybrid classical--quantum algorithm. A low expected energy need not
+imply that every sampled bit string is feasible or optimal. Each sample must
+be decoded and checked. The classical optimisation overhead, circuit depth,
+number of measurements and hardware errors all matter.
+
+\subsection{Does quantum computing overcome NP-hardness?}
+The class $\BQP$ consists of decision problems solvable with bounded error in
+polynomial time by a quantum computer. Known inclusions include
+\[
+\PP\subseteq\BQP\subseteq\PSPACE.
+\]
+It is not known whether $\NP\subseteq\BQP$, and there is no established
+general polynomial-time quantum algorithm for NP-complete problems. Showing
+an advantage for a quantum method requires a comparison with strong classical
+methods.
+
+The specialised classical dynamic programme in Section~\ref{sec:exact2} uses
+$O(n2^n)$ time and $O(2^n)$ space. The direct representative QUBO uses
+$O(n^2)$ logical bits, potentially dense couplings and large
+balance-dependent penalty coefficients. Comparing the quantum approach only
+with brute-force enumeration of all QUBO bit strings would therefore be an
+unfairly weak classical baseline.
+
+\chapter[Numerical experiments and quantum simulation in Python]%
+  {Numerical experiments and\\quantum simulation in Python}\label{ch:comparisons}
+\lead{We now have several ways of representing the same answer. An experiment
+can use the payment count as a common measure while recording how much
+work each method needs to find it or prove it optimal.}
+
+\section{Size of the Hilbert space}
+The triangular encoding uses $N=n(n+1)/2$ logical binary variables, and a
+direct quantum implementation acts on a Hilbert space of dimension $2^N$.
+\begin{center}
+\begin{tabular}{@{}rrl@{}}
+\toprule
+Participants $n$ & Logical qubits $N$ & Hilbert space dimension\\
+\midrule
+4 & 10 & $1{,}024$\\
+6 & 21 & $2{,}097{,}152$\\
+10 & 55 & $3.6\times10^{16}$\\
+20 & 210 & $1.6\times10^{63}$\\
+50 & 1{,}275 & $6.5\times10^{383}$\\
+100 & 5{,}050 & $2^{5050}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A quantum computer represents a state in this space without storing every
+amplitude in conventional memory. Nevertheless, measurement does not reveal
+all amplitudes or evaluate all candidate solutions for free. Moreover,
+physical qubit requirements may greatly exceed logical qubit counts when
+embedding dense couplings or using error correction.
+
+For the six friends we know the lowest eigenvalue without building the
+matrix. The assignment in Section~\ref{sec:six-binary} attains $-2$,
+and a lower energy would require a third group or a violation of the
+penalty bound. We have a precise test for any proposed simulation.
+
+\begin{samepage}
+\section{A classical benchmark in Python}
+The optional module \path{settle_expenses_milp.py} implements
+\eqref{eq:direct-payments} using \href{https://highs.info/}{HiGHS} through
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html}{\texttt{scipy.optimize.milp}}.
+It leaves the initial solution to HiGHS and requests a zero relative
+optimality gap. It checks that the payments clear all balances and that
+their count matches the objective. The direct Python interface to HiGHS,
+\href{https://ergo-code.github.io/HiGHS/dev/interfaces/python/}{\texttt{highspy}},
+is available from PyPI and conda-forge.\par
+\end{samepage}
+
+\section{Comparing the methods}\label{sec:experiments}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Method & What the method searches\\
+\midrule
+\texttt{exact0} & Partitions by recursive search\\
+\texttt{exact1} & Groups within each subset\\
+\texttt{exact2} & Last members of subset orderings\\
+\texttt{smallest\_first} & Groups in increasing order of size\\
+\texttt{greedy} & Outstanding debts and credits\\
+\texttt{settle\_expenses\_milp} & Direct payments and their indicators\\
+Learned policy & Legal pairs ranked by estimated return\\
+QUBO & Binary assignments of people to groups\\
+Simulated annealing & Configurations of classical spins\\
+Quantum annealing & Low-energy states of a Hamiltonian\\
+QAOA & Parameters of a quantum circuit\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Check the QUBO encoding against both the exact dynamic programme
+and the integer programme. Compare classical QUBO heuristics before
+attempting small quantum simulations or experiments on hardware.
+Record which algorithm ran. In particular, \texttt{auto} can select
+\texttt{greedy} above the threshold in Section~\ref{sec:implementation}.
+
+\begin{samepage}
+\section{Experimental design}
+Two instances of the same size can have very different structures.
+Once we understand the effect of size, we can hold $n$ fixed and
+vary one other feature at a time.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.34\linewidth}Y@{}}
+\toprule
+Vary & Observe\\
+\midrule
+Number of participants & Growth in time and memory\\
+Balance magnitudes & Density of zero-sum subsets and range of QUBO coefficients\\
+Ratio of debtors to creditors & Asymmetry and lower bounds on payments\\
+Repeated balances & Symmetry and opportunities for preprocessing\\
+Planted groups & Recovery of a known feasible solution and proof of optimality\\
+Source of expenses & Sensitivity to how instances are generated\\
+Penalty coefficients & Feasibility and numerical conditioning\\
+\bottomrule
+\end{tabularx}
+\end{center}
+For small instances use exact solutions as ground truth. For larger ones
+report both a lower bound and the best feasible count. Record elapsed
+time, memory, feasibility rate, solution quality and variability across
+runs. For quantum methods, distinguish device time from total time,
+including compilation, embedding, classical optimisation and sampling.\par
+\end{samepage}
+
+\section{Back to the ledger}
+For the six friends, the triangular model has 21 bits. Setting
+$A=B=C=7$ in~\eqref{eq:qubo} and checking all $2^{21}=2{,}097{,}152$
+assignments gives a single minimum at energy $-2$. It is precisely
+the assignment in Section~\ref{sec:six-binary}. The two groups are
+uniquely determined.
+
+Do those groups determine who pays whom? In one run on the opening
+case, the prefix algorithm and the integer programme returned these
+payments.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Payer & \texttt{exact2} & Integer programme\\
+\midrule
+D & 3 to B and 6 to C & 7 to B and 2 to C\\
+E & 8 to A & 8 to A\\
+F & 4 to B & 4 to C\\
+\bottomrule
+\end{tabular*}
+\end{center}
+E makes the same payment in both lists. F can pay either B or C, and
+D adjusts the split accordingly. In both cases B receives 7 and C
+receives 6. The friends can choose either arrangement and still
+settle all six balances in the minimum of four payments.
+
+% Chapter 6 draws on expenses_project_evaluation.tex and quantum_simulation_python.tex.
+\chapter{Further work}\label{ch:further-work}
+\lead{At the end of Chapter~\ref{ch:comparisons}, F could pay either B or C.
+The two payment lists gave the same partition. Which details can we
+leave out of a calculation and still recover a minimum settlement?}
+
+\section*{When balances repeat}
+In~\eqref{eq:exact2} we tried each person in turn as the last member of
+an ordering. If two people have the same balance, exchanging their names
+leaves every prefix sum unchanged. We only need to try that balance once.
+
+Suppose the $d$ distinct balances $v_1,\ldots,v_d$ occur $m_1,\ldots,m_d$
+times. Describe a subset by its counts $\boldsymbol r=(r_1,\ldots,r_d)$
+and write $s(\boldsymbol r)=\sum_j r_jv_j$ for its balance.
+Removing one person of type $j$ reduces the count vector by the unit
+vector $\boldsymbol e_j$. We have $F(\boldsymbol 0)=0$ and, for
+$\boldsymbol r\ne\boldsymbol 0$,
+\[
+ F(\boldsymbol r)=
+ \max_{j:\,r_j>0} F(\boldsymbol r-\boldsymbol e_j)
+ +\mathbf{1}_{s(\boldsymbol r)=0}.
+\]
+During reconstruction we can take any unused name with the required
+balance.
+
+Each count $r_j$ ranges from $0$ to $m_j$, so the $2^n$ subsets give
+just $\prod_{j=1}^d(m_j+1)$ different states. With at most $d$ choices
+per state, we need at most $d(n+1)^d$ transitions. This is polynomial
+in $n$ for fixed $d$. Can we bound the work by $f(d)n^a$ with the same
+exponent $a$ for every $d$?
+
+\section*{Which variables must be integers?}
+In~\eqref{eq:direct-payments} we can allow real payment amounts $p_{ij}$
+and keep the indicators $u_{ij}$ binary. Once we fix the indicators,
+the integral flow argument of Chapter~\ref{ch:complexity} applies.
+Whenever the allowed pairs can settle the ledger, they can do so in
+whole units. The minimum payment count therefore stays the same.
+
+This leaves a practical question. Does declaring fewer integer variables
+help the solver prove optimality sooner? Both formulations give the same
+initial linear programme when we relax all integrality requirements.
+
+\clearpage
+\section*{How many pairs of bits must interact?}
+The triangular encoding in~\eqref{eq:qubo} uses $n(n+1)/2$ bits. To see
+what it costs to enforce the constraints, count the pairs of distinct
+bits whose product has a nonzero coefficient. Call this number $L$.
+
+Row $i$ contains $i$ bits. Squaring the assignment constraint couples
+every pair in that row, contributing $\binom{i}{2}$ interactions. Each
+has coefficient $2A$. The other penalties act within columns, so none
+can cancel a row interaction.
+
+The column lengths run from $n$ down to $1$. Their balance penalties
+can therefore contribute at most as many pairs as the rows. The term
+that activates a representative couples two bits already in the same
+column. Summing the row counts gives
+\[
+ \binom{n+1}{3} \le L \le 2\binom{n+1}{3}.
+\]
+The bit count grows quadratically and the interaction count grows
+cubically. Can we reduce the latter while keeping a unique binary
+description of each feasible partition?
+
+\section*{Which solutions give distinct ground states?}
+Uniqueness matters when we interpret the spectrum. With $A,B,C>n$,
+each optimal partition gives exactly one basis state of energy $-c$
+for $\hat H_P$ in~\eqref{eq:ham}. If there are $g$ optimal partitions,
+the ground space has dimension $g$.
+
+List the eigenvalues of $\hat H(s)$ in~\eqref{eq:anneal} as
+$\lambda_0(s)\le\lambda_1(s)\le\cdots$, counting repetitions.
+At $s=1$ the gap from the ground space to the first higher energy is
+\[
+ \lambda_g(1)-\lambda_0(1).
+\]
+When $g>1$, the difference $\lambda_1(1)-\lambda_0(1)$ vanishes simply
+because both states are optimal. The penalties can change the energies
+of infeasible assignments while leaving every feasible energy unchanged.
+How does this affect the separation of the lowest levels earlier in
+the anneal?
+
+For the six friends, F's choice of whom to pay leaves both groups
+intact. The two payment lists give one bit string, and the final
+Hamiltonian has a unique ground state.
+
+\clearpage
+\section*{What would a quantum simulation tell us?}
+We know which bit string gives the six friends their optimal partition.
+How likely are we to measure that string if the anneal must finish in
+time $T$? Two schedules can pass through the same sequence of
+Hamiltonians and spend different amounts of time near a small gap.
+
+\aside{Following the state}
+Let $s(t)$ increase from $0$ to $1$ over the time available. For an
+isolated system starting in the ground state of $\hat H_0$, the
+time-dependent Schr\"odinger equation gives
+\[
+ i\hbar\,\frac{d}{dt}\lvert\psi(t)\rangle
+    = \hat H(s(t))\lvert\psi(t)\rangle,\qquad
+ \lvert\psi(0)\rangle=\lvert+\rangle^{\otimes N}.
+\]
+To follow this evolution numerically we need to apply the Hamiltonian
+to a state vector many times. How much memory does that take?
+
+\aside{Working without a dense matrix}
+The six balances require 21 qubits in the triangular encoding.
+At 16 bytes per complex number, one state vector occupies 32~MiB.
+Storing all $2^{21}\times 2^{21}$ entries of the Hamiltonian in the
+same format would take 64~TiB.
+
+We can apply the Hamiltonian directly. The problem term is diagonal and each
+term in the driver flips a single bit. Write $\psi_z$ for the amplitude
+of the bit string $z$, and $z^{(k)}$ for the string obtained by flipping
+bit $k$. Under the convention $x_k=1-z_k$ of
+Chapter~\ref{ch:quantum}, equation~\eqref{eq:anneal} gives
+\[
+ \bigl(\hat H(s)\psi\bigr)_z
+ = s E(\boldsymbol 1-z)\,\psi_z
+   -(1-s)\sum_{k=1}^{N}\psi_{z^{(k)}}.
+\]
+A single Python function for this operation could serve both a SciPy
+eigensolver at fixed $s$ and a time integrator as $s$ varies. Each
+working vector still has $2^N$ entries.
+
+\aside{The probability of success}
+Let $\mathcal G$ be the set of bit strings that decode to optimal
+partitions. The probability that a measurement at time $T$ gives
+an optimal partition is
+\[
+ P_{\mathrm{opt}}(T)=\sum_{z\in\mathcal G}|\psi_z(T)|^2.
+\]
+For the six friends this sum has just one term. Counting the two
+payment lists separately would count the same measurement twice.
+
+\backmatter
+\booksection{Further reading}
+\lead{One way to explore these ideas is to take a single result from
+each field and work through it with the same six balances.}
+
+\aside{Algorithms}
+Kleinberg and Tardos, \emph{Algorithm Design} (Pearson, 2005), cover
+greedy methods, dynamic programming, approximation and local search.
+Compare their approach to choosing a subproblem with the change from
+whole groups to prefixes in Section~\ref{sec:exact2}.
+\href{https://www.cs.princeton.edu/~wayne/kleinberg-tardos/}{Teaching materials.}
+
+Dasgupta, Papadimitriou and Vazirani, \emph{Algorithms} (McGraw-Hill,
+2006), give a shorter route to reductions and computational difficulty
+in Chapters 8 and 9.
+\href{https://cseweb.ucsd.edu/~dasgupta/book/}{Online materials.}
+
+\aside{Computational complexity}
+Garey and Johnson, \emph{Computers and Intractability} (W.\ H.\ Freeman,
+1979), treat Partition, 3-Partition and strong NP-completeness.
+When reading the two reductions in Section~\ref{sec:reductions}, ask
+what happens if every number in the input is small.
+
+\aside{Mathematical optimisation}
+Korte and Vygen, \emph{Combinatorial Optimization: Theory and Algorithms}
+(6th ed., Springer, 2018), develop graph algorithms, integer programming
+and approximation. The direct payment model in
+Section~\ref{sec:direct-payments} brings all three together.
+\href{https://doi.org/10.1007/978-3-662-56039-6}{Book and chapter links.}
+
+\aside{Reinforcement learning}
+Sutton and Barto~\cite{sutton2018} develop the link between dynamic
+programming and learning from experience. The payment model in
+Section~\ref{sec:payment-mdp} gives a finite decision problem in which
+every policy terminates.
+
+\aside{Quantum optimisation}
+D-Wave's
+\href{https://docs.dwavequantum.com/en/latest/quantum_research/qubo_ising.html}{\emph{QUBOs
+and Ising Models}}
+provides a way to check the change of variables in Section~\ref{sec:ising}.
+Keep track of the constant term when comparing energies.
+
+IBM Quantum's
+\href{https://qiskit.qotlabs.org/docs/tutorials/quantum-approximate-optimization-algorithm}{\emph{Quantum
+Approximate Optimisation Algorithm} tutorial}
+introduces a circuit implementation. When decoding a sample, check the
+relationship between a measured bit and a binary assignment in
+Section~\ref{sec:quantum}.
+
+\vfill
+\noindent{\small\color{Grey}The settlement algorithms, optional integer
+programme and test data are available in the project repository.\par}
+\smallskip
+\noindent\small\url{https://github.com/paulemms/expenses}
+\normalsize
+
+\renewcommand{\bibname}{References}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+\markboth{References}{}
+\small\raggedright
+\setlength{\itemsep}{.75em}
+\interlinepenalty=10000
+\bibitem{netmin}
+arielb57. \emph{netmin}. Software and benchmarks.
+\url{https://github.com/arielb57/netmin}.
+\bibitem{bengio2020}
+Yoshua Bengio, Andrea Lodi, and Antoine Prouvost.
+\emph{Machine Learning for Combinatorial Optimization: a Methodological Tour d'Horizon}.
+arXiv:1811.06128v2, 2020.
+\url{https://arxiv.org/abs/1811.06128v2}.
+\bibitem{buchman2025}
+Ethan Buchman, Paolo Dini, Shoaib Ahmed, Andrew Miller, and Toma\v{z} Fleischman.
+\emph{Cycles Protocol: A Peer-to-Peer Electronic Clearing System}.
+arXiv:2507.22309v1, 30 July 2025.
+\url{https://arxiv.org/abs/2507.22309v1}.
+\bibitem{chen2025}
+Shuzhen Chen, Opher Baron, and Ningyuan Chen.
+\emph{Optimal Dynamic Clearing for Interbank Payments}.
+Management Science, 71(4):2953--2974, 2025. Online 27 June 2024.
+\url{https://doi.org/10.1287/mnsc.2023.00380}.
+\bibitem{chenli2025}
+Yong Chen, Shi Li, and Zihao Liang.
+\emph{Complexity and Approximation Algorithms for Fixed Charge Transportation Problems}.
+arXiv:2504.18037, 2025. \url{https://arxiv.org/abs/2504.18037}.
+\bibitem{chung2025}
+K.~T. Chung, C.~K.~M. Lee, and Y.~P. Tsang.
+\emph{Neural combinatorial optimization with reinforcement learning in
+industrial engineering: a survey}.
+Artificial Intelligence Review, 58:130, 2025.
+\url{https://doi.org/10.1007/s10462-024-11045-1}.
+\bibitem{dai2017}
+Hanjun Dai, Elias B. Khalil, Yuyu Zhang, Bistra Dilkina, and Le Song.
+\emph{Learning Combinatorial Optimization Algorithms over Graphs}.
+NIPS 2017. arXiv:1704.01665v4, 2018.
+\url{https://arxiv.org/abs/1704.01665v4}.
+\bibitem{esteva2026graphs}
+Peplluis de la Rosa Esteva and Sai Srikanth Madugula.
+\emph{Multilateral Clearing on Invoice Graphs: Path Enabled Compensation
+Versus Cycle Restricted Netting}.
+arXiv:2606.26126, June 2026.
+\url{https://arxiv.org/abs/2606.26126}.
+\bibitem{esteva2026scheduling}
+Peplluis Esteva de la Rosa and Sai Srikanth Madugula.
+\emph{Atomic Common-Day Invoice Clearing under Causal Daily Scheduling:
+Path-Enabled and Bounded-Cycle Policies}.
+arXiv:2608.23060, August 2026.
+\url{https://arxiv.org/abs/2608.23060}.
+\bibitem{feo1995}
+Thomas A. Feo and Mauricio G.~C. Resende.
+\emph{Greedy Randomized Adaptive Search Procedures}.
+Journal of Global Optimization, 6, 1995.
+\url{https://mauricio.resende.info/doc/gtut.pdf}.
+\bibitem{fertin2024}
+Guillaume Fertin, Oscar Fontaine, G\'{e}raldine Jean, and St\'{e}phane Vialette.
+\emph{The Maximum Zero-Sum Partition problem}.
+Theoretical Computer Science, 1019:114811, 1 December 2024.
+\url{https://doi.org/10.1016/j.tcs.2024.114811}.
+Author-deposited record: \url{https://hal.science/hal-04901397}.
+\bibitem{haeringer2023}
+Guillaume Haeringer.
+\emph{Minimizing settlements}.
+Journal of Mathematical Economics, 106:102840, 2023.
+\url{https://doi.org/10.1016/j.jmateco.2023.102840}.
+\bibitem{hultberg1997}
+Tim H. Hultberg and Domingos M. Cardoso.
+\emph{The teacher assignment problem: A special case of the fixed charge
+transportation problem}.
+European Journal of Operational Research, 101(3):463--473, 1997.
+\url{https://doi.org/10.1016/S0377-2217(96)00082-3}.
+\bibitem{johnson1991}
+David S. Johnson, Cecilia R. Aragon, Lyle A. McGeoch, and Catherine Schevon.
+\emph{Optimization by Simulated Annealing: An Experimental Evaluation; Part
+II, Graph Coloring and Number Partitioning}.
+Operations Research, 39(3):378--406, 1991.
+\url{https://doi.org/10.1287/opre.39.3.378}.
+\bibitem{kirkpatrick1983}
+S. Kirkpatrick, C.~D. Gelatt Jr., and M.~P. Vecchi.
+\emph{Optimization by Simulated Annealing}.
+Science, 220(4598):671--680, 1983.
+\url{https://doi.org/10.1126/science.220.4598.671}.
+\bibitem{lin2021}
+Guohui Lin and Weitian Tong.
+\emph{An improved approximation algorithm for the minimum common integer partition problem}.
+Information and Computation, 281:104784, 2021.
+\url{https://doi.org/10.1016/j.ic.2021.104784}.
+\bibitem{lourenco2001}
+Helena R. Louren\c{c}o, Olivier C. Martin, and Thomas St\"utzle.
+\emph{Iterated Local Search}.
+arXiv:math/0102188, 2001.
+\url{https://arxiv.org/abs/math/0102188}.
+\bibitem{lozano2016}
+M. Lozano, F.~J. Rodriguez, D. Peralta, and C. Garc\'ia-Mart\'inez.
+\emph{Randomized greedy multi-start algorithm for the minimum common integer
+partition problem}.
+Engineering Applications of Artificial Intelligence, 50:226--235, 2016.
+\url{https://doi.org/10.1016/j.engappai.2016.01.037}.
+Benchmark instances and executable: \url{https://sci2s.ugr.es/MCIP}.
+\bibitem{mingozzi}
+A. Mingozzi and R. Roberti.
+\emph{An Exact Algorithm for the Fixed Charge Transportation Problem Based on
+Matching Source and Sink Patterns}.
+Transportation Science, published online in 2017.
+\url{https://doi.org/10.1287/trsc.2017.0742}.
+\bibitem{mnih2015}
+Volodymyr Mnih et al.
+\emph{Human-level control through deep reinforcement learning}.
+Nature, 518:529--533, 2015.
+\url{https://doi.org/10.1038/nature14236}.
+\bibitem{patcas2009}
+Csaba P\u{a}tca\c{s}.
+\emph{On the debts' clearing problem}.
+Studia Universitatis Babe\c{s}-Bolyai, Informatica, 54(2):109--120, 2009.
+\url{https://www.cs.ubbcluj.ro/~studia-i/contents/2009-2/10-Patcas.pdf}.
+\bibitem{patcas2011}
+Csaba P\u{a}tca\c{s}. \emph{The debts' clearing problem: a new approach}.
+Acta Universitatis Sapientiae, Informatica, 3(2):192--204, 2011.
+\url{https://arxiv.org/abs/1111.3663}.
+\bibitem{patcas2019}
+Csaba P\u{a}tca\c{s} and Attila Bartha.
+\emph{Evolutionary solving of the debts' clearing problem}.
+Acta Universitatis Sapientiae, Informatica, 11(2):142--158, 2019.
+\url{https://doi.org/10.2478/ausi-2019-0010}.
+Earlier preprint: arXiv:1402.6556 (2014).
+\bibitem{salome2017}
+Daan Salom\'e.
+\emph{Bank transaction minimization}.
+Bachelor's thesis, Eindhoven University of Technology, 2017.
+\url{https://research.tue.nl/p/en/studenttheses/bank-transaction-minimization}.
+\bibitem{shamos2001}
+Michael I. Shamos and Michael Trick.
+\emph{A Graph-Theoretic Model of Electronic Payments}.
+Draft, 2001.
+\url{https://euro.ecom.cmu.edu/people/faculty/mshamos/epay6.pdf}.
+\bibitem{atcoder2025}
+spheniscine. \emph{F---Candy Redistribution: Solution in O(N * 2\^{}N)}.
+Official editorial, AtCoder Beginner Contest 432, 2025.
+Programming-contest exposition.
+\url{https://atcoder.jp/contests/abc432/editorial/14584?lang=en}.
+\bibitem{sutton2018}
+Richard S. Sutton and Andrew G. Barto.
+\emph{Reinforcement Learning: An Introduction}.
+Second edition, MIT Press, 2018.
+\url{https://mitpress.mit.edu/9780262039246/reinforcement-learning/}.
+\bibitem{watkins1992}
+Christopher J. C. H. Watkins and Peter Dayan. \emph{Q-learning}.
+Machine Learning, 8:279--292, 1992.
+\url{https://doi.org/10.1007/BF00992698}.
+\bibitem{woodruff2006}
+David P. Woodruff.
+\emph{Better Approximations for the Minimum Common Integer Partition Problem}.
+APPROX-RANDOM, pp.~248--259, 2006.
+\url{https://doi.org/10.1007/11830924_24}.
+\bibitem{yao2017}
+Y.~Yao. \emph{Settling Debts Efficiently: Zero-Sum Set Packing}.
+Senior thesis, Harvard University, 2017.
+\url{https://nrs.harvard.edu/urn-3:HUL.InstRepos:38811480}.
+\bibitem{zaheer2017}
+Manzil Zaheer, Satwik Kottur, Siamak Ravanbakhsh, Barnabas Poczos,
+Ruslan Salakhutdinov, and Alexander J. Smola.
+\emph{Deep Sets}. Advances in Neural Information Processing Systems,
+30, 2017. \url{https://arxiv.org/abs/1703.06114}.
+\end{thebibliography}
+\end{document}
