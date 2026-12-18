@@ -198,14 +198,16 @@ The highlighted path returns to zero twice. Those two returns explain
 why the friends need four payments. See page~\pageref{sec:exact2}.\par}
 
 \booksection{Four payments or five?}\label{opening}
-\lead{Six friends have kept a careful record of who paid for whom in a number
-of shared expenses.
+\lead{Six friends have kept a careful record of who paid what for whom 
+over a succession of rather exquisite dinners.
 They can settle up by making five transfers. One of them
 thinks four will do. How could they tell whether three would be enough?}
 
 \noindent
 For simplicity, call the friends A to F and count money in whole units.
-A paid 8 for D. B paid 1 for D and 6 for E. C paid 2 for E and 4 for F.
+All six attended the dinners. At the first, D was short of cash and A came
+to the rescue by paying 8 on D's behalf. At the second, B paid
+1 for D and 6 for E. At the third, C paid 2 for E and 4 for F.
 If everyone simply repays the person who covered their expense, the five
 transfers will clear the ledger.
 
@@ -357,27 +359,34 @@ non-zero balances satisfies
   \boxed{\ t_{\min}=n-c\ }.
 \end{equation}
 
-\aside{Construction}
-To settle any zero-sum group of $k$ people, choose a debtor and a
-creditor. Transfer the smaller of the outstanding debt and credit,
-then repeat. Every payment clears at least one balance, and the last
-clears two. Settling the groups of a maximum partition separately
-therefore uses at most $\sum_G(|G|-1)=n-c$ payments.
+\aside{Upper bound:}
+Let $G_1,\ldots,G_m$ be any zero-sum partition of $S$. Then $m\leq c$.
+Within each $G_i$, repeatedly transfer the smaller of a debtor's
+outstanding debt and a creditor's outstanding credit. Each payment clears
+at least one balance. Since the group sums to zero, the last payment
+clears two. Thus $G_i$ needs at most $|G_i|-1$ payments. Settling
+the groups independently gives
+\[
+t_{\min}\leq\sum_{i=1}^{m}(|G_i|-1)=n-m.
+\]
+Taking the minimum over all possible numbers of groups gives
+\[
+ t_{\min}\leq\min_m(n-m)=n-c.
+\]
 
-\aside{Lower bound}
-Draw one vertex for each person and one edge for each payment.
-Ignore the directions, keeping repeated edges. Each connected component
-sums to zero because the internal transfers cancel when its balance
-equations are added. The $h$ components form a zero-sum partition,
-so $h\leq c$. A connected component on $k$ vertices needs at least
-$k-1$ edges. Summing over components proves that every settlement
-needs at least $n-h\geq n-c$ payments.\hfill$\square$
+\aside{Lower bound:}
+Start with $n$ isolated vertices, one per person. For each of the $t$
+payments in any settlement, join payer and recipient. Each edge reduces
+the number of connected components by at most one, so at least $n-t$ remain.
 
-A maximum partition has no block with a proper nonempty zero-sum subset,
-or that block could be split to increase $c$. Such blocks require exactly
-$k-1$ payments. Arbitrary zero-sum groups may require fewer.
-The empty instance needs no payments. Every nonempty instance has a
-settlement with at most $n-1$ payments.
+Each payment lies within one component, so its debit and credit cancel
+when we sum that component's balances. The components form a zero-sum
+partition, so $n-t\leq c$. Hence $t\geq n-c$, matching the upper bound.\hfill$\square$
+
+In a maximum zero-sum partition, each group $G_i$ requires exactly
+$|G_i|-1$ payments. If any group could be settled with fewer, we could
+settle the entire ledger in fewer than $n-c$ payments, contradicting
+the theorem.
 
 \aside{The six friends}
 The opening balances $(8,7,6,-9,-8,-4)$ split into
@@ -818,8 +827,8 @@ zero-sum groups as the score.
 Machine learning offers a further way to guide combinatorial
 search~\cite{bengio2020}. Examples include learned heuristics for graph
 problems~\cite{dai2017} and reinforcement learning for industrial
-optimisation~\cite{chung2025}. Chapter~\ref{ch:learning} develops
-two ways to learn a settlement policy.
+optimisation~\cite{chung2025}. Chapter~\ref{ch:learning} uses learned
+scores to choose a payment and to guide an exact search.
 
 \subsection{Where the exponential cost enters}
 For arbitrary balances, the cited exact algorithms offer no better
@@ -1047,8 +1056,8 @@ comparison can record how many branches the solver prunes and how long
 each method takes to prove optimality.\par
 \end{samepage}
 
-\chapter[Reinforcement learning and approximate dynamic programming]%
-  {Reinforcement learning\\and approximate\\dynamic programming}\label{ch:learning}
+\chapter[Machine learning and approximate dynamic programming]%
+  {Machine learning\\and approximate\\dynamic programming}\label{ch:learning}
 \lead{D and E can each pay A the full eight. Why should it matter
 who pays? The difference shows up later, when the friends count
 the transfers. Can a solver learn to see that cost in advance?}
@@ -1083,7 +1092,7 @@ the Bellman equations for $b\ne\boldsymbol 0$ are
  V^*(b)=\max_{a\ \mathrm{legal}} Q^*(b,a).
 \end{equation}
 Could fixing the amount $p$ exclude every optimal settlement?
-The construction in Section~\ref{sec:optimum} uses precisely this
+The upper bound in Section~\ref{sec:optimum} uses precisely this
 rule within each group of a maximum partition. Hence an optimal
 policy exists and $V^*(b)=-t_{\min}(b)$.
 
@@ -1141,17 +1150,17 @@ forces the fifth transfer. Every later choice in Section~\ref{sec:greedy}
 is optimal for the ledger it inherits.
 
 \clearpage
-\section{Choosing an order}\label{sec:prefix-policy}
-The highlighted path on the cover describes a different sequence of
-decisions. Here we choose people one at a time and earn a reward
-whenever the running total returns to zero. The payments can wait
-until the groups are known.
+\section{Supervised learning from exact solutions}\label{sec:supervised}
+On a small ledger we can use \texttt{exact2} as a teacher. We want to
+know which first payments keep the minimum within reach. Do we have
+to solve a new problem after every possible first payment?
 
-\subsection{Reading the path backwards}
-To recover the recurrence used by \texttt{exact2}, start with the full
-set $S$ and fill the ordering from right to left. At a nonempty set
-$M$ choose the person $i$ who goes last among its members. The move
-earns one if $s(M)=0$ and zero otherwise. Then remove $i$.
+\subsection{Reading the path backwards}\label{sec:prefix-policy}
+Recall the highlighted path on the cover. Each return to zero earns
+one point. To recover the recurrence used by \texttt{exact2}, start
+with the full set $S$ and fill the ordering from right to left. At a
+nonempty set $M$ choose the person $i$ who goes last among its members.
+The move earns one if $s(M)=0$ and zero otherwise. Then remove $i$.
 
 Why count the reward before removing $i$? The members of $M$ occupy the
 first $|M|$ places in the finished ordering. Their sum tells us whether
@@ -1166,18 +1175,18 @@ return is precisely the function in~\eqref{eq:exact2},
  F(M)=\mathbf 1_{s(M)=0}+\max_{i\in M}F(M\setminus\{i\})
  \quad(M\ne\varnothing).
 \]
-For the full set $S$ of $n$ active participants, $F(S)=c$. By~\eqref{eq:optimum} the two decision
-problems are linked by
+For the full set $S$ of $n$ active participants, $F(S)=c$.
+By~\eqref{eq:optimum} the two decision problems are linked by
 \begin{equation}\label{eq:two-values}
  \boxed{V^*(b)=F(S)-n.}
 \end{equation}
 This identity uses the starting balances. An intermediate set $M$ can
 have non-zero sum, so it need not be a ledger we could settle on its own.
 
-\subsection{Learning from exact solutions}
-On small ledgers a single \texttt{exact2} table can tell us which first
-payments are optimal. By Section~\ref{sec:action-loss}, a debtor $i$ can
-pay a creditor $j$ optimally if and only if some group $U$ satisfies
+\subsection{Labelling every legal pair}
+One table of $F$ suffices. By Section~\ref{sec:action-loss}, a debtor
+$i$ can pay a creditor $j$ optimally under our rule if and only if
+some group $U$ satisfies
 \[
  \{i,j\}\subseteq U\subseteq S,\qquad s(U)=0,\qquad
  1+F(S\setminus U)=F(S).
@@ -1186,12 +1195,58 @@ The last equality counts $U$ as one group and partitions the rest
 optimally. Conversely, removing the group containing $i$ and $j$ from
 a maximum partition leaves exactly $F(S)-1$ groups.
 
-A parent pointer records just one choice. The test above identifies
-every optimal pair, so a model can learn from all the ties. Predicting
-these exact labels is a form of \emph{supervised learning}.
+Following the parent pointers recovers one optimal partition. To find all the ties,
+scan the zero-sum subsets $U$ that pass the last test. Mark every
+debtor--creditor pair within each such $U$. The marked pairs have
+loss zero and all remaining legal pairs have loss one.
 
 \clearpage
-\section{Learning from experience}\label{sec:q-learning}
+\subsection{What should the model predict?}
+For the six friends, the only maximum partition puts A with E and
+leaves B, C, D and F together. The entries below give the extra
+payments caused by each possible first move. The rows are payers
+and the columns are recipients.
+\[
+ \begin{array}{c|ccc}
+ \ell &\mathrm A&\mathrm B&\mathrm C\\ \hline
+ \mathrm D&1&0&0\\
+ \mathrm E&0&1&1\\
+ \mathrm F&1&0&0
+ \end{array}
+\]
+F pays B in the opening settlement. F could just as well have paid C.
+If we labelled only the pairs in that one list as optimal, we would
+give F's payment to C the wrong label.
+
+In \emph{supervised learning} we supply the correct answer, or
+\emph{label}, with each training input. Here the input consists of
+the current balances $b$ and a legal pair $a$. The label
+$y=\ell(b,a)$ answers a binary question. Will choosing this pair
+cost an extra payment?
+
+\subsection{From a prediction to a payment}
+Let $p_\theta(b,a)$ be a classifier's estimate of the probability that
+$y=1$. Its adjustable parameters are $\theta$. Writing $p=p_\theta(b,a)$,
+with $0<p<1$, the binary cross-entropy for one labelled pair is
+\[
+ \mathcal L(\theta;b,a)=-y\log p-(1-y)\log(1-p).
+\]
+For a zero label this is $-\log(1-p)$, which falls as $p$ falls. For
+a one label it is $-\log p$, which falls as $p$ rises. Training aims
+to minimise the average of $\mathcal L$ over the labelled pairs.
+
+On a new ledger, score each legal pair and choose
+\begin{equation}\label{eq:supervised-policy}
+ \widehat\pi_\theta(b)\in
+ \operatorname*{arg\,min}_{a\ \mathrm{legal}}p_\theta(b,a).
+\end{equation}
+Make the payment, update the balances and score the remaining pairs
+afresh. A mistake about a pair we never choose can leave the settlement
+unchanged. By~\eqref{eq:excess-payments}, the excess payment count is
+exactly the number of chosen pairs whose true label was one.
+
+\clearpage
+\section{Reinforcement learning}\label{sec:q-learning}
 Applying $T_a$ is cheap. The expensive part of~\eqref{eq:payment-bellman}
 is valuing the ledger it leaves behind. In \emph{reinforcement learning},
 the solver improves its policy by taking actions and observing their
@@ -1242,55 +1297,98 @@ the exact rule for making a payment and approximate the cost of
 finishing the job. We can also estimate the action values directly.
 
 \clearpage
-\section{Generalising to new ledgers}\label{sec:learned-policy}
-Renaming the participants cannot change how many payments they need.
-We can build this symmetry into a neural network that estimates action
-values using the approach of Zaheer et al.~\cite{zaheer2017}.
+\section{Deep Sets and graph neural networks}\label{sec:learned-policy}
+If we swap two names in the ledger, the scores should follow the
+people. How can we build this symmetry into a model that also works
+when the number of friends changes?
 
-\subsection{A score for each legal pair}
-Let $\phi_\theta$ map a balance to a vector. Add the vectors for all
-active participants, then use a second network $\rho_\theta$ to score
-each debtor and creditor in the context of that sum,
+\subsection{One summary for the whole ledger}
+In the \emph{Deep Sets} approach of Zaheer et al.~\cite{zaheer2017},
+a network $\phi_\theta$ maps each balance to a vector. Add the vectors
+and use a second network $\rho_\theta$ to score the pair $(i,j)$,
 \[
  h_\theta(b)=\sum_{k:\,b_k\ne0}\phi_\theta(b_k),\qquad
- \widehat Q_\theta(b,i,j)=\rho_\theta(b_i,b_j,h_\theta(b)).
+ f_\theta(b,i,j)=\rho_\theta(b_i,b_j,h_\theta(b)).
 \]
-We use the same $\phi_\theta$ for each person and the same $\rho_\theta$
-for each pair. Reordering the ledger leaves the sum unchanged.
-A repeated balance contributes once per person. The model can score
-ledgers of different sizes.
+Reordering the people leaves the sum unchanged. Equal balances each
+contribute a term. The same summary serves every legal pair.
 
-In deep Q-learning the parameters $\theta$ are adjusted to reduce
-the squared difference between a predicted score and the target in
-Section~\ref{sec:q-learning}. A second copy of the network, held fixed
-for several updates, can supply the estimates used in the
-target~\cite{mnih2015}.
-Whether the resulting scores rank pairs well on unfamiliar ledgers
-remains an open question for this problem.
+\subsection{A graph of possible payments}
+We can also give each person a separate summary. Join every debtor to
+every creditor. Each edge represents a possible next payment and
+carries its amount $e_{ij}=\min(-b_i,b_j)$. D and E can each send A
+8, but only E would clear both balances. The endpoint balances tell
+us what the edge amount alone leaves out.
 
-\subsection{What can we guarantee?}
+In a \emph{graph neural network}, neighbouring vertices exchange
+information~\cite{dai2017}. Start each vertex $v$ with a vector
+$h_v^{(0)}=\phi_\theta(b_v)$. In round $r$ collect messages from
+its neighbours $N(v)$ and update the vector,
+\[
+ \begin{aligned}
+ m_v^{(r)}&=\sum_{u\in N(v)}
+   \psi_r\bigl(h_v^{(r)},h_u^{(r)},e_{uv}\bigr),\\
+ h_v^{(r+1)}&=\eta_r\bigl(h_v^{(r)},m_v^{(r)}\bigr).
+ \end{aligned}
+\]
+Here $e_{uv}$ denotes the edge amount in either direction of message
+passing. The functions $\psi_r$ and $\eta_r$ share their parameters
+across the graph. After the last round, score each legal pair from
+its two vectors and the payment amount.
+
+\aside{What the score means}
+Either network can supply a score $f$. For classification, set
+$p_\theta=1/(1+e^{-f})$ in~\eqref{eq:supervised-policy} and choose the
+smallest probability. In deep Q-learning use $f$ to estimate $Q^*$ and
+choose the largest score. Training then minimises squared error against
+the target in Section~\ref{sec:q-learning}. A second network, held fixed
+for several updates, can supply the target values~\cite{mnih2015}.
+
+\clearpage
+\section{Guiding an exact search}\label{sec:learned-search}
 By Section~\ref{sec:action-loss}, an optimal action scores exactly
 one more than any suboptimal action under $Q^*$. If every estimate at
 a state has absolute error strictly below half a payment,
 a maximiser of $\widehat Q_\theta$ must be optimal. A small average
-training error alone gives no such guarantee.
+training error alone gives no such guarantee. Can we still prove the
+minimum when the model makes mistakes?
 
-We can obtain a bound independent of prediction accuracy. First settle
-$k$ cancelling pairs as in Section~\ref{sec:pairs}, until none remain.
-Every zero-sum group among the $r=n-2k$ remaining people must contain
-at least three members. Every legal policy clears at least one balance per step.
-Hence its total payment count $t$ satisfies
+\subsection{A bound independent of the model}
+In a ledger $b$ with $n$ non-zero balances, set aside $k$ cancelling
+pairs until none remain. By Section~\ref{sec:pairs}, the original minimum
+is $k$ plus the minimum for the remaining ledger.
+Every zero-sum group among the $r=n-2k$ remaining people has at least
+three members. The remaining ledger therefore needs at least
+$r-\lfloor r/3\rfloor$ payments. This gives the lower bound
+\begin{equation}\label{eq:search-lower}
+ L(b)=k+\lceil 2r/3\rceil\le t_{\min}(b).
+\end{equation}
+If we pay the pairs first and then follow any legal policy, each step
+clears at least one balance. The total count $t$ satisfies
 \[
- t_{\min}\ge k+\frac{2r}{3},\qquad
- t\le k+r\le\frac32\,t_{\min}.
+ t\le k+r\le\tfrac32 L(b)\le\tfrac32 t_{\min}(b).
 \]
-The bound holds even before training. As a further safeguard, we can
-run both the learned policy and \texttt{greedy}, then keep whichever
-settlement uses fewer payments.
+For the six friends $k=1$ and $r=4$, so $L(b)=4$. As soon as we find
+a four-payment settlement the search can stop.
 
-For the six friends we know that E can safely pay A straight away.
-The harder question arises when no balances cancel. Which payment
-now will allow two balances to cancel later?
+\subsection{Branch-and-bound with learned scores}
+Let $B$ be the length of the shortest complete settlement found so far.
+We can start with the better of the learned policy and \texttt{greedy}.
+Suppose a branch has made $d$ payments and leaves balances $b$.
+Every completion uses at least $d+L(b)$ payments in total. Discard
+the branch whenever
+\[
+ d+L(b)\ge B.
+\]
+Otherwise, if the ledger is clear, record the settlement and set $B=d$.
+For a nonempty ledger, try all legal next payments in the order
+suggested by the model, testing the bound again as $B$ improves.
+
+The search terminates because each move clears at least one balance.
+An optimal sequence of legal moves exists by Section~\ref{sec:payment-mdp}.
+Every discarded branch is too costly to improve the best settlement.
+Once no branches remain, $B$ is the minimum. A poor prediction can
+delay the proof, but the bound alone decides which branches to discard.
 
 \chapter[Quadratic optimisation, statistical mechanics and quantum computing]%
   {Quadratic optimisation,\\statistical mechanics\\and quantum computing}\label{ch:quantum}
@@ -1668,6 +1766,13 @@ help the solver prove optimality sooner? Both formulations give the same
 initial linear programme when we relax all integrality requirements.
 
 \clearpage
+\aside{Choosing a branch}
+Gasse et al.~\cite{gasse2019} trained a graph neural network to imitate
+\emph{strong branching}, which tests both branches of a candidate
+variable to estimate the improvement in the bound. Their graph links
+variables to constraints. Could learning which fractional $u_{ij}$ to
+branch on in~\eqref{eq:direct-payments} shorten the proof of optimality?
+
 \section*{How many pairs of bits must interact?}
 The triangular encoding in~\eqref{eq:qubo} uses $n(n+1)/2$ bits. To see
 what it costs to enforce the constraints, count the pairs of distinct
@@ -1790,7 +1895,9 @@ and approximation. The direct payment model in
 Section~\ref{sec:direct-payments} brings all three together.
 \href{https://doi.org/10.1007/978-3-662-56039-6}{Book and chapter links.}
 
-\aside{Reinforcement learning}
+\aside{Machine learning}
+Zaheer et al.~\cite{zaheer2017} explain why summing vectors gives
+a representation independent of the order of the inputs.
 Sutton and Barto~\cite{sutton2018} develop the link between dynamic
 programming and learning from experience. The payment model in
 Section~\ref{sec:payment-mdp} gives a finite decision problem in which
@@ -1880,6 +1987,11 @@ Guillaume Fertin, Oscar Fontaine, G\'{e}raldine Jean, and St\'{e}phane Vialette.
 Theoretical Computer Science, 1019:114811, 1 December 2024.
 \url{https://doi.org/10.1016/j.tcs.2024.114811}.
 Author-deposited record: \url{https://hal.science/hal-04901397}.
+\bibitem{gasse2019}
+Maxime Gasse, Didier Ch\'etelat, Nicola Ferroni, Laurent Charlin, and Andrea Lodi.
+\emph{Exact Combinatorial Optimization with Graph Convolutional Neural Networks}.
+Advances in Neural Information Processing Systems, 32, 2019.
+\href{https://proceedings.neurips.cc/paper/2019/hash/d14c2267d848abeb81fd590f371d39bd-Abstract.html}{Conference paper.}
 \bibitem{haeringer2023}
 Guillaume Haeringer.
 \emph{Minimizing settlements}.

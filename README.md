@@ -65,6 +65,64 @@ With `n` non-zero balances, the minimum payment count is `n − c`, where `c` is
 
 Function `settle_expenses(expenses, method)` selects the algorithm through its `method` argument. Method `exact2` finds the maximum group count by considering orderings of the people. Each return of the running balance to zero marks a group boundary. It caches the best boundary count for each subset, trying each person as the last person added. This uses at most `n` transitions per subset, giving O(n*2^n) time, while method `exact1` considers whole candidate groups and takes O(3^n) time.
 
+## Create training data with exact2
+
+Run the [sample script](generate_training_data.py) to generate 1,000
+reproducible problems with seed 42. Edit the settings in the script to
+change the number of problems, group sizes, maximum bill, seed or output
+prefix. Existing files are protected.
+
+```bash
+python generate_training_data.py
+```
+
+The script creates two UTF-8 files in the project's top-level `data` folder.
+
+- `data/train_expenses.csv` holds the original expense rows and the minimum payment
+  count for each case. It can be read by `parse_csv`.
+- `data/train_actions.csv` has one row per legal first payment. A debtor pays a
+  creditor the smaller of the debt and credit. A settled case has no actions.
+
+You can also generate the same sample from the command line or label an
+existing expense CSV. Use a fresh output prefix for each run.
+
+```bash
+python training_data.py generate train 1000 42
+python training_data.py label tests/data/standard_test_problems.csv standard
+```
+
+For the Chapter 3 classifier, use `sender_balance`, `recipient_balance`,
+`amount` and `other_balances` as inputs. The last field contains the remaining
+people's non-zero balances in ascending order, separated by semicolons.
+The target `loss` is **0** for every first move that preserves the minimum
+and **1** for a move that forces one extra payment. The identity is
+`loss = 1 + remaining_minimum - minimum_payments`. Keep both minimum counts
+out of the features. Keep all rows for a single ledger in the same split
+when separating training and validation data.
+
+By default each problem has 4 to 10 people with non-zero balances. Append a
+fixed size after the seed for equally sized inputs, for example
+`python training_data.py generate six 500 42 6`. The generator mixes bills
+shared across the whole group with bills drawn within independent groups.
+This brings both optimal and costly first moves into the training data.
+
+The Python API yields one labelled problem at a time.
+
+```python
+from training_data import generate_training_set, label_problem, write_training_set
+
+problems = generate_training_set(500, min_people=5, max_people=9, max_amount=200, seed=7)
+write_training_set("sample", problems)
+
+problem = label_problem([{"payer": "A", "amount": 10, "participants": ["B", "C"]}])
+print(problem["balances"], problem["minimum_payments"], problem["actions"])
+```
+
+The module uses one `exact2` table per problem, including all tied optimal
+choices. Time and memory grow exponentially with the number of active
+people. Start small. Training labels always use the exact solver, even
+above the threshold where `auto` switches to `greedy`.
+
 ## Requirements
 
 - Python 3.8+

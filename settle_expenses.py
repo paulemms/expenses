@@ -26,7 +26,7 @@ import csv
 import warnings
 from heapq import heapify, heappop, heappush
 from itertools import combinations
-from typing import Dict, Iterable, List, Set, TypedDict, Union
+from typing import Dict, Iterable, List, NamedTuple, Set, TypedDict, Union
 
 
 class Expense(TypedDict):
@@ -366,8 +366,14 @@ def _find_max_zero_sum_subsets_exact1(people: List[str], balances: Balances) -> 
     return selected
 
 
-def _find_max_zero_sum_subsets_exact2(people: List[str], balances: Balances) -> List[frozenset]:
-    """Find a maximum zero-sum partition using cached one-person transitions.
+class _Exact2Tables(NamedTuple):
+    sums: List[int]
+    counts: List[int]
+    parent: List[int]
+
+
+def _exact2_tables(people: List[str], balances: Balances) -> _Exact2Tables:
+    """Compute the prefix counts shared by settlement and training labels.
 
     Any zero-sum partition can be ordered group by group, giving a zero-sum
     prefix at every group boundary. Conversely, consecutive zero-sum prefixes
@@ -411,14 +417,20 @@ def _find_max_zero_sum_subsets_exact2(people: List[str], balances: Balances) -> 
         # Completing a zero-sum subset adds one group boundary.
         dp[mask] = best + (sums[mask] == 0)
 
+    return _Exact2Tables(sums, dp, parent)
+
+
+def _find_max_zero_sum_subsets_exact2(people: List[str], balances: Balances) -> List[frozenset]:
+    """Reconstruct one maximum partition from the exact2 parent pointers."""
+    tables = _exact2_tables(people, balances)
     selected = []
     group = set()
-    mask = size - 1
+    mask = len(tables.sums) - 1
     while mask:
-        bit = parent[mask]
+        bit = tables.parent[mask]
         group.add(people[bit.bit_length() - 1])
         mask ^= bit
-        if sums[mask] == 0:
+        if tables.sums[mask] == 0:
             selected.append(frozenset(group))
             group = set()
 
